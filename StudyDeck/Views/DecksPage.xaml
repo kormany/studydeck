@@ -108,8 +108,9 @@
         </Grid>
 
         <CollectionView Grid.Row="3"
-                        ItemsSource="{Binding Decks}"
-                        SelectionMode="None">
+                ItemsSource="{Binding Decks}"
+                SelectionMode="Single"
+                SelectionChanged="OnDeckSelected">
 
             <CollectionView.ItemsLayout>
 
@@ -143,7 +144,7 @@
 
                     <Border Style="{StaticResource CardBorder}">
 
-                        <Grid ColumnDefinitions="Auto,*"
+                        <Grid ColumnDefinitions="Auto,*,Auto"
                               ColumnSpacing="14">
 
                             <Border WidthRequest="44"
@@ -173,6 +174,12 @@
                                        Style="{StaticResource SecondaryLabel}" />
 
                             </VerticalStackLayout>
+
+                            <Label Grid.Column="2"
+                                Text="›"
+                                FontSize="24"
+                                Style="{StaticResource SecondaryLabel}"
+                                VerticalOptions="Center" />
 
                         </Grid>
 

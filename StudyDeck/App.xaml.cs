@@ -21,6 +21,15 @@ public partial class App : Application
     {
         return new Window(
             new NavigationPage(
-                new DecksPage(_decksViewModel)));
+                new DecksPage(
+                    _decksViewModel,
+                    CreateDeckDetailsPage)));
+    }
+
+    private Page CreateDeckDetailsPage(Guid deckId)
+    {
+        DeckDetailsViewModel viewModel = new(_model, deckId);
+
+        return new DeckDetailsPage(viewModel);
     }
 }

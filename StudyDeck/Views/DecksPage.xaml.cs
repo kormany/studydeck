@@ -1,4 +1,5 @@
 using StudyDeck.Model;
+using StudyDeck.Model.Entities;
 using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
@@ -6,12 +7,18 @@ namespace StudyDeck.Views;
 public partial class DecksPage : ContentPage
 {
     private readonly DecksViewModel _viewModel;
+    private readonly Func<Guid, Page> _createDeckDetailsPage;
+    private bool _isNavigating;
 
-    public DecksPage(DecksViewModel viewModel)
+    public DecksPage(
+        DecksViewModel viewModel,
+        Func<Guid, Page> createDeckDetailsPage)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
+        _createDeckDetailsPage = createDeckDetailsPage;
+
         BindingContext = _viewModel;
 
         ArchivePicker.SelectedIndex =
@@ -70,6 +77,32 @@ public partial class DecksPage : ContentPage
                     "A deck with this name already exists.",
                     "OK");
                 break;
+        }
+    }
+
+    private async void OnDeckSelected(
+        object? sender, SelectionChangedEventArgs e)
+    {
+        if (_isNavigating ||
+            e.CurrentSelection.FirstOrDefault() is not Deck deck)
+        {
+            return;
+        }
+
+        _isNavigating = true;
+
+        try
+        {
+            if (sender is CollectionView collectionView)
+                collectionView.SelectedItem = null;
+
+            Page page = _createDeckDetailsPage(deck.Id);
+
+            await Navigation.PushAsync(page);
+        }
+        finally
+        {
+            _isNavigating = false;
         }
     }
 }

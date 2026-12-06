@@ -14,9 +14,9 @@ public class DeckDetailsViewModel : BindingSource
 
     public string Name => _deck?.Name ?? string.Empty;
 
-    public DateTime? CreatedAt => _deck?.CreatedAt;
+    public DateTime? CreatedAt => _deck?.CreatedAt.ToLocalTime();
 
-    public DateTime? UpdatedAt => _deck?.UpdatedAt;
+    public DateTime? UpdatedAt => _deck?.UpdatedAt.ToLocalTime();
 
     public bool IsArchived => _deck?.IsArchived ?? false;
 
