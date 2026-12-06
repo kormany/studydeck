@@ -1,14 +1,26 @@
-﻿namespace StudyDeck;
+﻿using StudyDeck.Model;
+using StudyDeck.ViewModel;
+using StudyDeck.Views;
+
+namespace StudyDeck;
 
 public partial class App : Application
 {
+    private readonly StudyDeckModel _model;
+    private readonly DecksViewModel _decksViewModel;
+
     public App()
     {
         InitializeComponent();
+
+        _model = new StudyDeckModel();
+        _decksViewModel = new DecksViewModel(_model);
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        return new Window(new NavigationPage(new MainPage()));
+        return new Window(
+            new NavigationPage(
+                new DecksPage(_decksViewModel)));
     }
 }

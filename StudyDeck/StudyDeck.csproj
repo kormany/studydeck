@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFrameworks>net11.0-android</TargetFrameworks>
@@ -68,6 +68,12 @@
 	  <ProjectReference Include="..\StudyDeck.Model\StudyDeck.Model.csproj" />
 	  <ProjectReference Include="..\StudyDeck.Persistence\StudyDeck.Persistence.csproj" />
 	  <ProjectReference Include="..\StudyDeck.ViewModel\StudyDeck.ViewModel.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiXaml Update="Views\DecksPage.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	</ItemGroup>
 
 </Project>
