@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\StudyDeck.Model\StudyDeck.Model.csproj" />
+  </ItemGroup>
+
 </Project>

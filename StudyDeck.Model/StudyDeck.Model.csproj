@@ -6,8 +6,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\StudyDeck.Persistence\StudyDeck.Persistence.csproj" />
-  </ItemGroup>
-
 </Project>
