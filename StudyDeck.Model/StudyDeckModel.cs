@@ -90,7 +90,7 @@ public class StudyDeckModel
         return DeckOperationResult.Success;
     }
 
-    private Deck? FindDeck(Guid deckId)
+    public Deck? FindDeck(Guid deckId)
     {
         return _decks.FirstOrDefault(deck => deck.Id == deckId);
     }

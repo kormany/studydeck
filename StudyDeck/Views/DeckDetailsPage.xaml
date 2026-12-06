@@ -1,0 +1,9 @@
+<ContentPage x:Class="StudyDeck.Views.DeckDetailsPage"
+             Title="DeckDetailsPage">
+    <VerticalStackLayout>
+        <Label 
+            Text="Welcome to .NET MAUI!"
+            VerticalOptions="Center" 
+            HorizontalOptions="Center" />
+    </VerticalStackLayout>
+</ContentPage>
