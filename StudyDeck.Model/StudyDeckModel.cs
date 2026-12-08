@@ -4,7 +4,19 @@ namespace StudyDeck.Model;
 
 public class StudyDeckModel
 {
-    private readonly List<Deck> _decks = new();
+    private readonly IStudyDeckPersistence _persistence;
+    private readonly List<Deck> _decks;
+
+    public StudyDeckModel(IStudyDeckPersistence persistence)
+    {
+        _persistence = persistence;
+
+        StudyDeckData data = _persistence.Load();
+
+        ValidateLoadedData(data);
+
+        _decks = data.Decks;
+    }
 
     public IReadOnlyList<Deck> Decks => _decks;
 
@@ -29,12 +41,16 @@ public class StudyDeckModel
         };
 
         _decks.Add(deck);
-        OnDecksChanged();
+
+        if (!TryCommitChange(() => _decks.Remove(deck)))
+            return DeckOperationResult.PersistenceFailed;
 
         return DeckOperationResult.Success;
     }
 
-    public DeckOperationResult RenameDeck(Guid deckId, string? name)
+    public DeckOperationResult RenameDeck(
+    Guid deckId,
+    string? name)
     {
         Deck? deck = FindDeck(deckId);
 
@@ -43,7 +59,8 @@ public class StudyDeckModel
 
         name = name?.Trim() ?? string.Empty;
 
-        DeckOperationResult result = ValidateDeckName(name, deckId);
+        DeckOperationResult result =
+            ValidateDeckName(name, deckId);
 
         if (result != DeckOperationResult.Success)
             return result;
@@ -51,10 +68,20 @@ public class StudyDeckModel
         if (deck.Name == name)
             return DeckOperationResult.Success;
 
+        string previousName = deck.Name;
+        DateTime previousUpdatedAt = deck.UpdatedAt;
+
         deck.Name = name;
         deck.UpdatedAt = DateTime.UtcNow;
 
-        OnDecksChanged();
+        if (!TryCommitChange(() =>
+        {
+            deck.Name = previousName;
+            deck.UpdatedAt = previousUpdatedAt;
+        }))
+        {
+            return DeckOperationResult.PersistenceFailed;
+        }
 
         return DeckOperationResult.Success;
     }
@@ -66,13 +93,19 @@ public class StudyDeckModel
         if (deck is null)
             return DeckOperationResult.DeckNotFound;
 
-        _decks.Remove(deck);
-        OnDecksChanged();
+        int index = _decks.IndexOf(deck);
+
+        _decks.RemoveAt(index);
+
+        if (!TryCommitChange(() => _decks.Insert(index, deck)))
+            return DeckOperationResult.PersistenceFailed;
 
         return DeckOperationResult.Success;
     }
 
-    public DeckOperationResult SetDeckArchived(Guid deckId, bool isArchived)
+    public DeckOperationResult SetDeckArchived(
+    Guid deckId,
+    bool isArchived)
     {
         Deck? deck = FindDeck(deckId);
 
@@ -82,18 +115,28 @@ public class StudyDeckModel
         if (deck.IsArchived == isArchived)
             return DeckOperationResult.Success;
 
+        bool previousIsArchived = deck.IsArchived;
+        DateTime previousUpdatedAt = deck.UpdatedAt;
+
         deck.IsArchived = isArchived;
         deck.UpdatedAt = DateTime.UtcNow;
 
-        OnDecksChanged();
+        if (!TryCommitChange(() =>
+        {
+            deck.IsArchived = previousIsArchived;
+            deck.UpdatedAt = previousUpdatedAt;
+        }))
+        {
+            return DeckOperationResult.PersistenceFailed;
+        }
 
         return DeckOperationResult.Success;
     }
 
     public CardOperationResult AddCard(
-        Guid deckId,
-        string? question,
-        string? answer)
+    Guid deckId,
+    string? question,
+    string? answer)
     {
         Deck? deck = FindDeck(deckId);
 
@@ -103,13 +146,14 @@ public class StudyDeckModel
         question = question?.Trim() ?? string.Empty;
         answer = answer?.Trim() ?? string.Empty;
 
-        CardOperationResult result = ValidateCard(
-            deck, question, answer);
+        CardOperationResult result =
+            ValidateCard(deck, question, answer);
 
         if (result != CardOperationResult.Success)
             return result;
 
         DateTime now = DateTime.UtcNow;
+        DateTime previousUpdatedAt = deck.UpdatedAt;
 
         Flashcard card = new()
         {
@@ -124,16 +168,23 @@ public class StudyDeckModel
         deck.Cards.Add(card);
         deck.UpdatedAt = now;
 
-        OnDecksChanged();
+        if (!TryCommitChange(() =>
+        {
+            deck.Cards.Remove(card);
+            deck.UpdatedAt = previousUpdatedAt;
+        }))
+        {
+            return CardOperationResult.PersistenceFailed;
+        }
 
         return CardOperationResult.Success;
     }
 
     public CardOperationResult UpdateCard(
-        Guid deckId,
-        Guid cardId,
-        string? question,
-        string? answer)
+    Guid deckId,
+    Guid cardId,
+    string? question,
+    string? answer)
     {
         Deck? deck = FindDeck(deckId);
 
@@ -149,14 +200,23 @@ public class StudyDeckModel
         question = question?.Trim() ?? string.Empty;
         answer = answer?.Trim() ?? string.Empty;
 
-        CardOperationResult result = ValidateCard(
-            deck, question, answer, cardId);
+        CardOperationResult result =
+            ValidateCard(deck, question, answer, cardId);
 
         if (result != CardOperationResult.Success)
             return result;
 
         if (card.Question == question && card.Answer == answer)
             return CardOperationResult.Success;
+
+        string previousQuestion = card.Question;
+        string previousAnswer = card.Answer;
+
+        DateTime previousCardUpdatedAt = card.UpdatedAt;
+        DateTime previousDeckUpdatedAt = deck.UpdatedAt;
+        DateTime previousNextReviewAt = card.NextReviewAt;
+
+        TimeSpan previousReviewInterval = card.ReviewInterval;
 
         DateTime now = DateTime.UtcNow;
 
@@ -168,14 +228,26 @@ public class StudyDeckModel
 
         deck.UpdatedAt = now;
 
-        OnDecksChanged();
+        if (!TryCommitChange(() =>
+        {
+            card.Question = previousQuestion;
+            card.Answer = previousAnswer;
+            card.UpdatedAt = previousCardUpdatedAt;
+            card.NextReviewAt = previousNextReviewAt;
+            card.ReviewInterval = previousReviewInterval;
+
+            deck.UpdatedAt = previousDeckUpdatedAt;
+        }))
+        {
+            return CardOperationResult.PersistenceFailed;
+        }
 
         return CardOperationResult.Success;
     }
 
     public CardOperationResult DeleteCard(
-        Guid deckId,
-        Guid cardId)
+    Guid deckId,
+    Guid cardId)
     {
         Deck? deck = FindDeck(deckId);
 
@@ -188,10 +260,20 @@ public class StudyDeckModel
         if (card is null)
             return CardOperationResult.CardNotFound;
 
-        deck.Cards.Remove(card);
+        int index = deck.Cards.IndexOf(card);
+        DateTime previousUpdatedAt = deck.UpdatedAt;
+
+        deck.Cards.RemoveAt(index);
         deck.UpdatedAt = DateTime.UtcNow;
 
-        OnDecksChanged();
+        if (!TryCommitChange(() =>
+        {
+            deck.Cards.Insert(index, card);
+            deck.UpdatedAt = previousUpdatedAt;
+        }))
+        {
+            return CardOperationResult.PersistenceFailed;
+        }
 
         return CardOperationResult.Success;
     }
@@ -249,5 +331,68 @@ public class StudyDeckModel
     private void OnDecksChanged()
     {
         DecksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool TryCommitChange(Action rollback)
+    {
+        try
+        {
+            StudyDeckData data = new()
+            {
+                Decks = _decks
+            };
+
+            _persistence.Save(data);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            rollback();
+
+            return false;
+        }
+
+        OnDecksChanged();
+
+        return true;
+    }
+
+    private void ValidateLoadedData(StudyDeckData data)
+    {
+        HashSet<Guid> deckIds = new();
+        HashSet<Guid> cardIds = new();
+
+        HashSet<string> deckNames =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (Deck deck in data.Decks)
+        {
+            if (deck is null ||
+                deck.Id == Guid.Empty ||
+                string.IsNullOrWhiteSpace(deck.Name) ||
+                deck.Cards is null ||
+                !deckIds.Add(deck.Id) ||
+                !deckNames.Add(deck.Name))
+            {
+                throw new InvalidDataException(
+                    "The stored deck data is invalid.");
+            }
+
+            HashSet<(string, string)> cardContents = new();
+
+            foreach (Flashcard card in deck.Cards)
+            {
+                if (card is null ||
+                    card.Id == Guid.Empty ||
+                    string.IsNullOrWhiteSpace(card.Question) ||
+                    string.IsNullOrWhiteSpace(card.Answer) ||
+                    !cardIds.Add(card.Id) ||
+                    !cardContents.Add((card.Question, card.Answer)))
+                {
+                    throw new InvalidDataException(
+                        "The stored flashcard data is invalid.");
+                }
+            }
+        }
     }
 }

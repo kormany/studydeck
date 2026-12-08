@@ -1,4 +1,5 @@
 ﻿using StudyDeck.Model;
+using StudyDeck.Persistence;
 using StudyDeck.ViewModel;
 using StudyDeck.Views;
 
@@ -6,40 +7,103 @@ namespace StudyDeck;
 
 public partial class App : Application
 {
-    private readonly StudyDeckModel _model;
-    private readonly DecksViewModel _decksViewModel;
-
     public App()
     {
         InitializeComponent();
-
-        _model = new StudyDeckModel();
-        _decksViewModel = new DecksViewModel(_model);
     }
 
-    protected override Window CreateWindow(IActivationState? activationState)
+    protected override Window CreateWindow(
+        IActivationState? activationState)
     {
-        return new Window(
-            new NavigationPage(
-                new DecksPage(
-                    _decksViewModel,
-                    CreateDeckDetailsPage)));
+        try
+        {
+            string filePath = Path.Combine(
+                FileSystem.AppDataDirectory,
+                "studydeck.json");
+
+            IStudyDeckPersistence persistence =
+                new JsonStudyDeckPersistence(filePath);
+
+            StudyDeckModel model = new(persistence);
+
+            DecksViewModel viewModel = new(model);
+
+            return new Window(
+                new NavigationPage(
+                    new DecksPage(
+                        viewModel,
+                        deckId => CreateDeckDetailsPage(
+                            model, deckId))));
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+            UnauthorizedAccessException or
+            InvalidDataException)
+        {
+            return new Window(CreateLoadingErrorPage());
+        }
     }
 
-    private Page CreateDeckDetailsPage(Guid deckId)
+    private Page CreateDeckDetailsPage(
+        StudyDeckModel model,
+        Guid deckId)
     {
-        DeckDetailsViewModel viewModel = new(_model, deckId);
+        DeckDetailsViewModel viewModel = new(model, deckId);
 
         return new DeckDetailsPage(
             viewModel,
-            CreateCardEditorPage);
+            (selectedDeckId, cardId) =>
+                CreateCardEditorPage(
+                    model, selectedDeckId, cardId));
     }
 
-    private Page CreateCardEditorPage(Guid deckId, Guid? cardId)
+    private Page CreateCardEditorPage(
+        StudyDeckModel model,
+        Guid deckId,
+        Guid? cardId)
     {
-        CardEditorViewModel viewModel = new(
-            _model, deckId, cardId);
+        CardEditorViewModel viewModel =
+            new(model, deckId, cardId);
 
         return new CardEditorPage(viewModel);
+    }
+
+    private Page CreateLoadingErrorPage()
+    {
+        return new ContentPage
+        {
+            BackgroundColor = UserAppTheme == AppTheme.Dark
+                ? Color.FromArgb("#0F172A")
+                : Color.FromArgb("#F8FAFC"),
+
+            Content = new VerticalStackLayout
+            {
+                Padding = 24,
+                Spacing = 16,
+                VerticalOptions = LayoutOptions.Center,
+
+                Children =
+                {
+                    new Label
+                    {
+                        Text = "Unable to load StudyDeck",
+                        FontSize = 24,
+                        FontAttributes = FontAttributes.Bold,
+                        HorizontalTextAlignment =
+                            TextAlignment.Center
+                    },
+
+                    new Label
+                    {
+                        Text = "The application data could not be loaded. " +
+                               "Your existing data has not been overwritten. " +
+                               "Please restart the application.",
+                        FontSize = 16,
+                        HorizontalTextAlignment =
+                            TextAlignment.Center
+                    }
+                }
+            }
+        };
     }
 }

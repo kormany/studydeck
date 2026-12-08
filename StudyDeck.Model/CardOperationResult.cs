@@ -7,5 +7,6 @@ public enum CardOperationResult
     EmptyAnswer,
     DuplicateCard,
     DeckNotFound,
-    CardNotFound
+    CardNotFound,
+    PersistenceFailed
 }

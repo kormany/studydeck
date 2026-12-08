@@ -93,6 +93,13 @@ public partial class CardEditorPage : ContentPage
 
                     await Navigation.PopAsync();
                     break;
+
+                case CardOperationResult.PersistenceFailed:
+                    await DisplayAlertAsync(
+                        "Save failed",
+                        "The flashcard could not be saved.",
+                        "OK");
+                    break;
             }
         }
         finally

@@ -43,6 +43,12 @@ public class JsonStudyDeckPersistence : IStudyDeckPersistence
                 Decks = new()
             };
         }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException(
+                "The stored application data is invalid.",
+                exception);
+        }
     }
 
     public void Save(StudyDeckData data)

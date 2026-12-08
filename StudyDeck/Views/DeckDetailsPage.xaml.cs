@@ -164,6 +164,13 @@ public partial class DeckDetailsPage : ContentPage
 
                     await Navigation.PopAsync();
                     break;
+
+                case CardOperationResult.PersistenceFailed:
+                    await DisplayAlertAsync(
+                        "Save failed",
+                        "The flashcard could not be deleted.",
+                        "OK");
+                    break;
             }
         }
         finally
@@ -226,6 +233,13 @@ public partial class DeckDetailsPage : ContentPage
                     "OK");
 
                 await Navigation.PopAsync();
+                break;
+
+            case DeckOperationResult.PersistenceFailed:
+                await DisplayAlertAsync(
+                    "Save failed",
+                    "The changes could not be saved.",
+                    "OK");
                 break;
         }
     }

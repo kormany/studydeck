@@ -77,6 +77,13 @@ public partial class DecksPage : ContentPage
                     "A deck with this name already exists.",
                     "OK");
                 break;
+
+            case DeckOperationResult.PersistenceFailed:
+                await DisplayAlertAsync(
+                    "Save failed",
+                    "The deck could not be saved.",
+                    "OK");
+                break;
         }
     }
 
