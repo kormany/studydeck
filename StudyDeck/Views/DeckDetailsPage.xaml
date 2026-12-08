@@ -42,8 +42,8 @@
     </ContentPage.Resources>
 
     <Grid Padding="20"
-          RowDefinitions="Auto,Auto,Auto,Auto,*"
-          RowSpacing="16">
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,*"
+        RowSpacing="16">
 
         <Grid Grid.Row="0"
               ColumnDefinitions="Auto,*,Auto"
@@ -115,52 +115,55 @@
         </Border>
 
         <Grid Grid.Row="3"
-        ColumnDefinitions="*,Auto"
-        ColumnSpacing="12">
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="12">
 
             <Label Text="Flashcards"
-            FontSize="20"
-            FontAttributes="Bold"
-            VerticalOptions="Center" />
+                FontSize="20"
+                FontAttributes="Bold"
+                VerticalOptions="Center" />
 
             <Button Grid.Column="1"
-            Text="+ Add card"
-            BackgroundColor="#2563EB"
-            TextColor="White"
-            FontAttributes="Bold"
-            CornerRadius="12"
-            Padding="14,8"
-            IsEnabled="{Binding Exists}"
-            Clicked="OnAddCardClicked" />
+                Text="+ Add card"
+                BackgroundColor="#2563EB"
+                TextColor="White"
+                FontAttributes="Bold"
+                CornerRadius="12"
+                Padding="14,8"
+                IsEnabled="{Binding Exists}"
+                Clicked="OnAddCardClicked" />
 
         </Grid>
+        
+        <SearchBar Grid.Row="4"
+           Placeholder="Search cards..."
+           Text="{Binding SearchText, Mode=TwoWay}" />
 
-        <CollectionView Grid.Row="4"
+        <CollectionView Grid.Row="5"
                 ItemsSource="{Binding Cards}"
-                SelectionMode="Single"
-                SelectionChanged="OnCardSelected">
+                SelectionMode="None">
 
             <CollectionView.ItemsLayout>
 
                 <LinearItemsLayout Orientation="Vertical"
-                                   ItemSpacing="10" />
+                           ItemSpacing="10" />
 
             </CollectionView.ItemsLayout>
 
             <CollectionView.EmptyView>
 
                 <VerticalStackLayout Spacing="8"
-                                     Padding="20"
-                                     VerticalOptions="Center">
+                             Padding="20"
+                             VerticalOptions="Center">
 
-                    <Label Text="No flashcards yet"
-                           FontSize="18"
-                           FontAttributes="Bold"
-                           HorizontalTextAlignment="Center" />
+                    <Label Text="No flashcards found"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   HorizontalTextAlignment="Center" />
 
-                    <Label Text="This deck is empty."
-                           Style="{StaticResource SecondaryLabel}"
-                           HorizontalTextAlignment="Center" />
+                    <Label Text="Add a card or change your search."
+                   Style="{StaticResource SecondaryLabel}"
+                   HorizontalTextAlignment="Center" />
 
                 </VerticalStackLayout>
 
@@ -172,20 +175,47 @@
 
                     <Border Style="{StaticResource CardBorder}">
 
-                        <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto"
+                      ColumnSpacing="12">
 
-                            <Label Text="{Binding Question}"
-                                   FontSize="16"
-                                   FontAttributes="Bold"
-                                   MaxLines="2"
-                                   LineBreakMode="TailTruncation" />
+                            <VerticalStackLayout Spacing="6"
+                                         VerticalOptions="Center">
 
-                            <Label Text="{Binding Answer}"
-                                   Style="{StaticResource SecondaryLabel}"
-                                   MaxLines="2"
-                                   LineBreakMode="TailTruncation" />
+                                <VerticalStackLayout.GestureRecognizers>
 
-                        </VerticalStackLayout>
+                                    <TapGestureRecognizer
+                                Tapped="OnCardTapped"
+                                CommandParameter="{Binding Id}" />
+
+                                </VerticalStackLayout.GestureRecognizers>
+
+                                <Label Text="{Binding Question}"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               MaxLines="2"
+                               LineBreakMode="TailTruncation" />
+
+                                <Label Text="{Binding Answer}"
+                               Style="{StaticResource SecondaryLabel}"
+                               MaxLines="2"
+                               LineBreakMode="TailTruncation" />
+
+                            </VerticalStackLayout>
+
+                            <Button Grid.Column="1"
+                            Text="&#x1F5D1;"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}"
+                            FontSize="20"
+                            WidthRequest="44"
+                            HeightRequest="44"
+                            Padding="0"
+                            VerticalOptions="Center"
+                            SemanticProperties.Description="Delete flashcard"
+                            CommandParameter="{Binding Id}"
+                            Clicked="OnDeleteCardClicked" />
+
+                        </Grid>
 
                     </Border>
 

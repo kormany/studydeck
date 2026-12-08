@@ -9,6 +9,7 @@ public partial class DeckDetailsPage : ContentPage
     private readonly DeckDetailsViewModel _viewModel;
     private readonly Func<Guid, Guid?, Page> _createCardEditorPage;
     private bool _isNavigating;
+    private bool _isDeleting;
 
     public DeckDetailsPage(
         DeckDetailsViewModel viewModel,
@@ -38,12 +39,13 @@ public partial class DeckDetailsPage : ContentPage
 
     private async void OnBackClicked(object? sender, EventArgs e)
     {
-        await Navigation.PopAsync();
+        if (!_isNavigating && !_isDeleting)
+            await Navigation.PopAsync();
     }
 
     private async void OnOptionsClicked(object? sender, EventArgs e)
     {
-        if (!_viewModel.Exists)
+        if (!_viewModel.Exists || _isNavigating || _isDeleting)
             return;
 
         string archiveOption = _viewModel.IsArchived
@@ -119,25 +121,68 @@ public partial class DeckDetailsPage : ContentPage
         await OpenCardEditorAsync(null);
     }
 
-    private async void OnCardSelected(
-        object? sender,
-        SelectionChangedEventArgs e)
+    private async void OnDeleteCardClicked(object? sender, EventArgs e)
     {
-        if (_isNavigating ||
-            e.CurrentSelection.FirstOrDefault() is not Flashcard card)
+        if (_isDeleting || _isNavigating || !_viewModel.Exists)
+            return;
+
+        if (sender is not Button button ||
+            button.CommandParameter is not Guid cardId)
         {
             return;
         }
 
-        if (sender is CollectionView collectionView)
-            collectionView.SelectedItem = null;
+        _isDeleting = true;
 
-        await OpenCardEditorAsync(card.Id);
+        try
+        {
+            bool confirmed = await DisplayAlertAsync(
+                "Delete flashcard",
+                "Are you sure you want to delete this flashcard?",
+                "Delete",
+                "Cancel");
+
+            if (!confirmed)
+                return;
+
+            CardOperationResult result = _viewModel.DeleteCard(cardId);
+
+            switch (result)
+            {
+                case CardOperationResult.CardNotFound:
+                    await DisplayAlertAsync(
+                        "Flashcard not found",
+                        "This flashcard no longer exists.",
+                        "OK");
+                    break;
+
+                case CardOperationResult.DeckNotFound:
+                    await DisplayAlertAsync(
+                        "Deck not found",
+                        "This deck no longer exists.",
+                        "OK");
+
+                    await Navigation.PopAsync();
+                    break;
+            }
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
+
+    private async void OnCardTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not Guid cardId)
+            return;
+
+        await OpenCardEditorAsync(cardId);
     }
 
     private async Task OpenCardEditorAsync(Guid? cardId)
     {
-        if (_isNavigating || !_viewModel.Exists)
+        if (_isNavigating || _isDeleting || !_viewModel.Exists)
             return;
 
         _isNavigating = true;

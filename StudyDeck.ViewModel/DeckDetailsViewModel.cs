@@ -7,8 +7,10 @@ namespace StudyDeck.ViewModel;
 public class DeckDetailsViewModel : BindingSource
 {
     private readonly StudyDeckModel _model;
+
     private Deck? _deck;
     private bool _isActive;
+    private string _searchText = string.Empty;
 
     public Guid DeckId { get; }
 
@@ -22,9 +24,27 @@ public class DeckDetailsViewModel : BindingSource
 
     public bool Exists => _deck is not null;
 
-    public int CardCount => Cards.Count;
+    public int CardCount => _deck?.Cards.Count ?? 0;
 
     public ObservableCollection<Flashcard> Cards { get; } = new();
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            value ??= string.Empty;
+
+            if (_searchText == value)
+                return;
+
+            _searchText = value;
+
+            OnPropertyChanged();
+
+            RefreshCards();
+        }
+    }
 
     public DeckDetailsViewModel(StudyDeckModel model, Guid deckId)
     {
@@ -69,6 +89,11 @@ public class DeckDetailsViewModel : BindingSource
         return _model.DeleteDeck(DeckId);
     }
 
+    public CardOperationResult DeleteCard(Guid cardId)
+    {
+        return _model.DeleteCard(DeckId, cardId);
+    }
+
     private void OnDecksChanged(object? sender, EventArgs e)
     {
         RefreshDeck();
@@ -78,13 +103,7 @@ public class DeckDetailsViewModel : BindingSource
     {
         _deck = _model.FindDeck(DeckId);
 
-        Cards.Clear();
-
-        if (_deck is not null)
-        {
-            foreach (Flashcard card in _deck.Cards)
-                Cards.Add(card);
-        }
+        RefreshCards();
 
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(CreatedAt));
@@ -92,5 +111,26 @@ public class DeckDetailsViewModel : BindingSource
         OnPropertyChanged(nameof(IsArchived));
         OnPropertyChanged(nameof(Exists));
         OnPropertyChanged(nameof(CardCount));
+    }
+
+    private void RefreshCards()
+    {
+        Cards.Clear();
+
+        if (_deck is null)
+            return;
+
+        string searchText = SearchText.Trim();
+
+        IEnumerable<Flashcard> filteredCards = _deck.Cards.Where(card =>
+            card.Question.Contains(
+                searchText, StringComparison.OrdinalIgnoreCase) ||
+            card.Answer.Contains(
+                searchText, StringComparison.OrdinalIgnoreCase));
+
+        foreach (Flashcard card in filteredCards)
+        {
+            Cards.Add(card);
+        }
     }
 }
