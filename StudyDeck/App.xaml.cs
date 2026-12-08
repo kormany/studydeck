@@ -30,6 +30,16 @@ public partial class App : Application
     {
         DeckDetailsViewModel viewModel = new(_model, deckId);
 
-        return new DeckDetailsPage(viewModel);
+        return new DeckDetailsPage(
+            viewModel,
+            CreateCardEditorPage);
+    }
+
+    private Page CreateCardEditorPage(Guid deckId, Guid? cardId)
+    {
+        CardEditorViewModel viewModel = new(
+            _model, deckId, cardId);
+
+        return new CardEditorPage(viewModel);
     }
 }

@@ -1,4 +1,5 @@
 using StudyDeck.Model;
+using StudyDeck.Model.Entities;
 using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
@@ -6,12 +7,18 @@ namespace StudyDeck.Views;
 public partial class DeckDetailsPage : ContentPage
 {
     private readonly DeckDetailsViewModel _viewModel;
+    private readonly Func<Guid, Guid?, Page> _createCardEditorPage;
+    private bool _isNavigating;
 
-    public DeckDetailsPage(DeckDetailsViewModel viewModel)
+    public DeckDetailsPage(
+        DeckDetailsViewModel viewModel,
+        Func<Guid, Guid?, Page> createCardEditorPage)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
+        _createCardEditorPage = createCardEditorPage;
+
         BindingContext = _viewModel;
     }
 
@@ -105,6 +112,47 @@ public partial class DeckDetailsPage : ContentPage
         }
 
         await HandleOperationResultAsync(result);
+    }
+
+    private async void OnAddCardClicked(object? sender, EventArgs e)
+    {
+        await OpenCardEditorAsync(null);
+    }
+
+    private async void OnCardSelected(
+        object? sender,
+        SelectionChangedEventArgs e)
+    {
+        if (_isNavigating ||
+            e.CurrentSelection.FirstOrDefault() is not Flashcard card)
+        {
+            return;
+        }
+
+        if (sender is CollectionView collectionView)
+            collectionView.SelectedItem = null;
+
+        await OpenCardEditorAsync(card.Id);
+    }
+
+    private async Task OpenCardEditorAsync(Guid? cardId)
+    {
+        if (_isNavigating || !_viewModel.Exists)
+            return;
+
+        _isNavigating = true;
+
+        try
+        {
+            Page page = _createCardEditorPage(
+                _viewModel.DeckId, cardId);
+
+            await Navigation.PushAsync(page);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
     }
 
     private async Task HandleOperationResultAsync(

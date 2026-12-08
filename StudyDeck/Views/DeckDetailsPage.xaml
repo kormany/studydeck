@@ -114,14 +114,31 @@
 
         </Border>
 
-        <Label Grid.Row="3"
-               Text="Flashcards"
-               FontSize="20"
-               FontAttributes="Bold" />
+        <Grid Grid.Row="3"
+        ColumnDefinitions="*,Auto"
+        ColumnSpacing="12">
+
+            <Label Text="Flashcards"
+            FontSize="20"
+            FontAttributes="Bold"
+            VerticalOptions="Center" />
+
+            <Button Grid.Column="1"
+            Text="+ Add card"
+            BackgroundColor="#2563EB"
+            TextColor="White"
+            FontAttributes="Bold"
+            CornerRadius="12"
+            Padding="14,8"
+            IsEnabled="{Binding Exists}"
+            Clicked="OnAddCardClicked" />
+
+        </Grid>
 
         <CollectionView Grid.Row="4"
-                        ItemsSource="{Binding Cards}"
-                        SelectionMode="None">
+                ItemsSource="{Binding Cards}"
+                SelectionMode="Single"
+                SelectionChanged="OnCardSelected">
 
             <CollectionView.ItemsLayout>
 

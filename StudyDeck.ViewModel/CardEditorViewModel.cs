@@ -9,6 +9,7 @@ public class CardEditorViewModel : BindingSource
 
     private string _question = string.Empty;
     private string _answer = string.Empty;
+    private bool _isSaved;
 
     public Guid DeckId { get; }
 
@@ -101,6 +102,7 @@ public class CardEditorViewModel : BindingSource
     private bool CanSave()
     {
         return Exists &&
+            !_isSaved &&
             !string.IsNullOrWhiteSpace(Question) &&
             !string.IsNullOrWhiteSpace(Answer);
     }
@@ -113,6 +115,12 @@ public class CardEditorViewModel : BindingSource
         CardOperationResult result = CardId.HasValue
             ? _model.UpdateCard(DeckId, CardId.Value, Question, Answer)
             : _model.AddCard(DeckId, Question, Answer);
+
+        if (result == CardOperationResult.Success)
+        {
+            _isSaved = true;
+            SaveCommand.OnCanExecuteChanged();
+        }
 
         SaveCompleted?.Invoke(this, result);
     }
