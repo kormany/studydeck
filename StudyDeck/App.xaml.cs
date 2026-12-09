@@ -32,8 +32,8 @@ public partial class App : Application
                 new NavigationPage(
                     new DecksPage(
                         viewModel,
-                        deckId => CreateDeckDetailsPage(
-                            model, deckId))));
+                        deckId => CreateDeckDetailsPage(model, deckId),
+                        () => CreateImportPage(model))));
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -45,8 +45,8 @@ public partial class App : Application
     }
 
     private Page CreateDeckDetailsPage(
-        StudyDeckModel model,
-        Guid deckId)
+    StudyDeckModel model,
+    Guid deckId)
     {
         DeckDetailsViewModel viewModel = new(model, deckId);
 
@@ -54,7 +54,9 @@ public partial class App : Application
             viewModel,
             (selectedDeckId, cardId) =>
                 CreateCardEditorPage(
-                    model, selectedDeckId, cardId));
+                    model, selectedDeckId, cardId),
+            selectedDeckId =>
+                CreateImportPage(model, selectedDeckId));
     }
 
     private Page CreateCardEditorPage(
@@ -105,5 +107,17 @@ public partial class App : Application
                 }
             }
         };
+    }
+
+    private Page CreateImportPage(
+        StudyDeckModel model,
+        Guid? deckId = null)
+    {
+        ImportViewModel viewModel = new(
+            model,
+            new JsonDeckImportReader(),
+            deckId);
+
+        return new ImportPage(viewModel);
     }
 }

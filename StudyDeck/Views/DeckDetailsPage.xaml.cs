@@ -8,17 +8,21 @@ public partial class DeckDetailsPage : ContentPage
 {
     private readonly DeckDetailsViewModel _viewModel;
     private readonly Func<Guid, Guid?, Page> _createCardEditorPage;
+    private readonly Func<Guid, Page> _createImportPage;
     private bool _isNavigating;
     private bool _isDeleting;
 
+
     public DeckDetailsPage(
         DeckDetailsViewModel viewModel,
-        Func<Guid, Guid?, Page> createCardEditorPage)
+        Func<Guid, Guid?, Page> createCardEditorPage,
+        Func<Guid, Page> createImportPage)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _createCardEditorPage = createCardEditorPage;
+        _createImportPage = createImportPage;
 
         BindingContext = _viewModel;
     }
@@ -57,12 +61,17 @@ public partial class DeckDetailsPage : ContentPage
             "Cancel",
             null,
             "Rename deck",
+            "Import flashcards",
             archiveOption,
             "Delete deck");
 
         if (selectedOption == "Rename deck")
         {
             await RenameDeckAsync();
+        }
+        else if (selectedOption == "Import flashcards")
+        {
+            await OpenImportPageAsync();
         }
         else if (selectedOption == archiveOption)
         {
@@ -241,6 +250,25 @@ public partial class DeckDetailsPage : ContentPage
                     "The changes could not be saved.",
                     "OK");
                 break;
+        }
+    }
+
+    private async Task OpenImportPageAsync()
+    {
+        if (_isNavigating || _isDeleting || !_viewModel.Exists)
+            return;
+
+        _isNavigating = true;
+
+        try
+        {
+            Page page = _createImportPage(_viewModel.DeckId);
+
+            await Navigation.PushAsync(page);
+        }
+        finally
+        {
+            _isNavigating = false;
         }
     }
 }

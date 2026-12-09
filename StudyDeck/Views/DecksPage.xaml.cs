@@ -8,16 +8,19 @@ public partial class DecksPage : ContentPage
 {
     private readonly DecksViewModel _viewModel;
     private readonly Func<Guid, Page> _createDeckDetailsPage;
+    private readonly Func<Page> _createImportPage;
     private bool _isNavigating;
 
     public DecksPage(
-        DecksViewModel viewModel,
-        Func<Guid, Page> createDeckDetailsPage)
+    DecksViewModel viewModel,
+    Func<Guid, Page> createDeckDetailsPage,
+    Func<Page> createImportPage)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _createDeckDetailsPage = createDeckDetailsPage;
+        _createImportPage = createImportPage;
 
         BindingContext = _viewModel;
 
@@ -104,6 +107,25 @@ public partial class DecksPage : ContentPage
                 collectionView.SelectedItem = null;
 
             Page page = _createDeckDetailsPage(deck.Id);
+
+            await Navigation.PushAsync(page);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
+    }
+
+    private async void OnImportClicked(object? sender, EventArgs e)
+    {
+        if (_isNavigating)
+            return;
+
+        _isNavigating = true;
+
+        try
+        {
+            Page page = _createImportPage();
 
             await Navigation.PushAsync(page);
         }

@@ -43,23 +43,37 @@
           RowSpacing="16">
 
         <Grid Grid.Row="0"
-              ColumnDefinitions="*,Auto">
+          ColumnDefinitions="*,Auto,Auto"
+          ColumnSpacing="8">
 
             <Label Text="Decks"
-                   FontSize="32"
-                   FontAttributes="Bold"
-                   VerticalOptions="Center" />
+               FontSize="32"
+               FontAttributes="Bold"
+               VerticalOptions="Center" />
 
             <Button Grid.Column="1"
-                    Text="+"
-                    FontSize="26"
-                    Padding="0"
-                    WidthRequest="46"
-                    HeightRequest="46"
-                    CornerRadius="12"
-                    BackgroundColor="#2563EB"
-                    TextColor="White"
-                    Clicked="OnAddDeckClicked" />
+                Text="Import"
+                FontSize="14"
+                FontAttributes="Bold"
+                Padding="12,0"
+                HeightRequest="46"
+                CornerRadius="12"
+                BackgroundColor="Transparent"
+                TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
+                BorderColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
+                BorderWidth="1"
+                Clicked="OnImportClicked" />
+
+            <Button Grid.Column="2"
+                Text="+"
+                FontSize="26"
+                Padding="0"
+                WidthRequest="46"
+                HeightRequest="46"
+                CornerRadius="12"
+                BackgroundColor="#2563EB"
+                TextColor="White"
+                Clicked="OnAddDeckClicked" />
 
         </Grid>
 

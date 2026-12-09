@@ -1,10 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Text.Json;
+using StudyDeck.Model.Import;
 
-namespace StudyDeck.Persistence
+namespace StudyDeck.Persistence;
+
+public class JsonDeckImportReader : IDeckImportReader
 {
-    internal class JsonDeckImportReader
+    public DeckImportData? Read(string content)
     {
+        try
+        {
+            return JsonSerializer.Deserialize(
+                content,
+                StudyDeckJsonContext.Default.DeckImportData);
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException(
+                "The JSON content is invalid.",
+                exception);
+        }
     }
 }
