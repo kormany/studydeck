@@ -3,4 +3,6 @@
 public class StudyDeckData
 {
     public required List<Deck> Decks { get; set; }
+
+    public PracticeSession? ActivePracticeSession { get; set; }
 }

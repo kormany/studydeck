@@ -6,5 +6,6 @@ public enum DeckOperationResult
     EmptyName,
     DuplicateName,
     DeckNotFound,
-    PersistenceFailed
+    PersistenceFailed,
+    PracticeInProgress
 }

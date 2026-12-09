@@ -13,4 +13,6 @@ public class Deck
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public bool IsArchived { get; set; }
+
+    public DateTime? LastPracticedAt { get; set; }
 }

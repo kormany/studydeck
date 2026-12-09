@@ -100,6 +100,13 @@ public partial class CardEditorPage : ContentPage
                         "The flashcard could not be saved.",
                         "OK");
                     break;
+
+                case CardOperationResult.PracticeInProgress:
+                    await DisplayAlertAsync(
+                        "Practice in progress",
+                        "End the active practice session before editing this flashcard.",
+                        "OK");
+                    break;
             }
         }
         finally

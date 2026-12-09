@@ -17,4 +17,6 @@ public class PracticeSession
     public List<Guid> CardIds { get; set; } = new();
 
     public List<CardReview> Reviews { get; set; } = new();
+
+    public bool IsAnswerRevealed { get; set; }
 }

@@ -3,7 +3,7 @@ using StudyDeck.Model.Import;
 
 namespace StudyDeck.Model;
 
-public class StudyDeckModel
+public partial class StudyDeckModel
 {
     private readonly IStudyDeckPersistence _persistence;
     private readonly List<Deck> _decks;
@@ -15,8 +15,10 @@ public class StudyDeckModel
         StudyDeckData data = _persistence.Load();
 
         ValidateLoadedData(data);
+        ValidateLoadedPracticeSession(data);
 
         _decks = data.Decks;
+        _activePracticeSession = data.ActivePracticeSession;
     }
 
     public IReadOnlyList<Deck> Decks => _decks;
@@ -94,6 +96,9 @@ public class StudyDeckModel
         if (deck is null)
             return DeckOperationResult.DeckNotFound;
 
+        if (IsDeckInActivePractice(deckId))
+            return DeckOperationResult.PracticeInProgress;
+
         int index = _decks.IndexOf(deck);
 
         _decks.RemoveAt(index);
@@ -112,6 +117,9 @@ public class StudyDeckModel
 
         if (deck is null)
             return DeckOperationResult.DeckNotFound;
+
+        if (isArchived && IsDeckInActivePractice(deckId))
+            return DeckOperationResult.PracticeInProgress;
 
         if (deck.IsArchived == isArchived)
             return DeckOperationResult.Success;
@@ -198,6 +206,9 @@ public class StudyDeckModel
         if (card is null)
             return CardOperationResult.CardNotFound;
 
+        if (IsCardInActivePractice(deckId, cardId))
+            return CardOperationResult.PracticeInProgress;
+
         question = question?.Trim() ?? string.Empty;
         answer = answer?.Trim() ?? string.Empty;
 
@@ -260,6 +271,9 @@ public class StudyDeckModel
 
         if (card is null)
             return CardOperationResult.CardNotFound;
+
+        if (IsCardInActivePractice(deckId, cardId))
+            return CardOperationResult.PracticeInProgress;
 
         int index = deck.Cards.IndexOf(card);
         DateTime previousUpdatedAt = deck.UpdatedAt;
@@ -334,13 +348,17 @@ public class StudyDeckModel
         DecksChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool TryCommitChange(Action rollback)
+    private bool TryCommitChange(
+    Action rollback,
+    bool decksChanged = true,
+    bool practiceChanged = false)
     {
         try
         {
             StudyDeckData data = new()
             {
-                Decks = _decks
+                Decks = _decks,
+                ActivePracticeSession = _activePracticeSession
             };
 
             _persistence.Save(data);
@@ -353,7 +371,11 @@ public class StudyDeckModel
             return false;
         }
 
-        OnDecksChanged();
+        if (decksChanged)
+            OnDecksChanged();
+
+        if (practiceChanged)
+            OnPracticeChanged();
 
         return true;
     }
@@ -388,7 +410,9 @@ public class StudyDeckModel
                     string.IsNullOrWhiteSpace(card.Question) ||
                     string.IsNullOrWhiteSpace(card.Answer) ||
                     !cardIds.Add(card.Id) ||
-                    !cardContents.Add((card.Question, card.Answer)))
+                    !cardContents.Add((card.Question, card.Answer)) ||
+                    card.ReviewInterval < TimeSpan.Zero ||
+                    card.ReviewInterval > TimeSpan.FromDays(365))
                 {
                     throw new InvalidDataException(
                         "The stored flashcard data is invalid.");

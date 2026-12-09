@@ -8,5 +8,6 @@ public enum CardOperationResult
     DuplicateCard,
     DeckNotFound,
     CardNotFound,
-    PersistenceFailed
+    PersistenceFailed,
+    PracticeInProgress
 }

@@ -180,6 +180,13 @@ public partial class DeckDetailsPage : ContentPage
                         "The flashcard could not be deleted.",
                         "OK");
                     break;
+
+                case CardOperationResult.PracticeInProgress:
+                    await DisplayAlertAsync(
+                        "Practice in progress",
+                        "This flashcard is part of an active practice session.",
+                        "OK");
+                    break;
             }
         }
         finally
@@ -248,6 +255,13 @@ public partial class DeckDetailsPage : ContentPage
                 await DisplayAlertAsync(
                     "Save failed",
                     "The changes could not be saved.",
+                    "OK");
+                break;
+
+            case DeckOperationResult.PracticeInProgress:
+                await DisplayAlertAsync(
+                    "Practice in progress",
+                    "End the active practice session before archiving or deleting this deck.",
                     "OK");
                 break;
         }
