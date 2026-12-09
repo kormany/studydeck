@@ -1,6 +1,6 @@
-﻿using StudyDeck.Model.Entities;
+﻿using StudyDeck.Persistence.Entities;
 
-namespace StudyDeck.Model;
+namespace StudyDeck.Persistence;
 
 public interface IStudyDeckPersistence
 {

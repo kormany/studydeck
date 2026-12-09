@@ -1,6 +1,6 @@
 using StudyDeck.Model;
-using StudyDeck.Model.Entities;
 using StudyDeck.Model.Practice;
+using StudyDeck.Persistence.Entities;
 using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;

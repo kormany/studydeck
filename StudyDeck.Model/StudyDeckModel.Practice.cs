@@ -1,5 +1,5 @@
-﻿using StudyDeck.Model.Entities;
-using StudyDeck.Model.Practice;
+﻿using StudyDeck.Model.Practice;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Model;
 

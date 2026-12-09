@@ -65,9 +65,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\StudyDeck.Model\StudyDeck.Model.csproj" />
-	  <ProjectReference Include="..\StudyDeck.Persistence\StudyDeck.Persistence.csproj" />
-	  <ProjectReference Include="..\StudyDeck.ViewModel\StudyDeck.ViewModel.csproj" />
+		<ProjectReference Include="..\StudyDeck.Model\StudyDeck.Model.csproj" />
+		<ProjectReference Include="..\StudyDeck.Persistence\StudyDeck.Persistence.csproj" />
+		<ProjectReference Include="..\StudyDeck.Persistence.TextJSON\StudyDeck.Persistence.TextJSON.csproj" />
+		<ProjectReference Include="..\StudyDeck.ViewModel\StudyDeck.ViewModel.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

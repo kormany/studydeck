@@ -1,5 +1,7 @@
-﻿using StudyDeck.Model.Entities;
-using StudyDeck.Model.Import;
+﻿using StudyDeck.Model.Import;
+using StudyDeck.Persistence;
+using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.Import;
 
 namespace StudyDeck.Model;
 

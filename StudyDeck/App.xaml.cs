@@ -1,6 +1,7 @@
 ﻿using StudyDeck.Model;
-using StudyDeck.Model.Entities;
 using StudyDeck.Persistence;
+using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.TextJSON;
 using StudyDeck.ViewModel;
 using StudyDeck.Views;
 

@@ -1,8 +1,8 @@
 ﻿using System.Text.Json.Serialization;
-using StudyDeck.Model.Entities;
-using StudyDeck.Model.Import;
+using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.Import;
 
-namespace StudyDeck.Persistence;
+namespace StudyDeck.Persistence.TextJSON;
 
 [JsonSourceGenerationOptions(
     WriteIndented = true,

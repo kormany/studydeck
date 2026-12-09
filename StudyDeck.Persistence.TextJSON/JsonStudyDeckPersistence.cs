@@ -1,8 +1,7 @@
 ﻿using System.Text.Json;
-using StudyDeck.Model;
-using StudyDeck.Model.Entities;
+using StudyDeck.Persistence.Entities;
 
-namespace StudyDeck.Persistence;
+namespace StudyDeck.Persistence.TextJSON;
 
 public class JsonStudyDeckPersistence : IStudyDeckPersistence
 {
@@ -54,6 +53,7 @@ public class JsonStudyDeckPersistence : IStudyDeckPersistence
     public void Save(StudyDeckData data)
     {
         string directory = Path.GetDirectoryName(_filePath)!;
+
         Directory.CreateDirectory(directory);
 
         string temporaryFilePath = _filePath + ".tmp";

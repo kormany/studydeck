@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
-using StudyDeck.Model.Import;
+using StudyDeck.Persistence.Import;
 
-namespace StudyDeck.Persistence;
+namespace StudyDeck.Persistence.TextJSON;
 
 public class JsonDeckImportReader : IDeckImportReader
 {
