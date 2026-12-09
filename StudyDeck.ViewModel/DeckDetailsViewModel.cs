@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using StudyDeck.Model;
 using StudyDeck.Model.Entities;
+using StudyDeck.Model.Practice;
 
 namespace StudyDeck.ViewModel;
 
@@ -26,6 +27,53 @@ public class DeckDetailsViewModel : BindingSource
 
     public int CardCount => _deck?.Cards.Count ?? 0;
 
+    public int DueCardCount =>
+        _model.GetDueCardCount(DeckId);
+
+    public bool CanContinuePractice =>
+        _model.IsDeckInActivePractice(DeckId);
+
+    public bool CanStartDuePractice =>
+        Exists &&
+        !IsArchived &&
+        !_model.HasActivePractice &&
+        DueCardCount > 0;
+
+    public bool CanStartAllPractice =>
+        Exists &&
+        !IsArchived &&
+        !_model.HasActivePractice &&
+        CardCount > 0;
+
+    public bool IsStartPracticeVisible =>
+        !CanContinuePractice;
+
+    public string PracticeStatusText
+    {
+        get
+        {
+            if (IsArchived)
+                return "Archived decks cannot be practiced.";
+
+            if (CanContinuePractice)
+                return "You have an unfinished practice session.";
+
+            if (_model.HasActivePractice)
+                return "Another deck has an active practice session.";
+
+            if (CardCount == 0)
+                return "Add flashcards to start practicing.";
+
+            if (DueCardCount == 0)
+                return "No flashcards are due for review.";
+
+            return string.Empty;
+        }
+    }
+
+    public bool HasPracticeStatus =>
+        !string.IsNullOrEmpty(PracticeStatusText);
+
     public ObservableCollection<Flashcard> Cards { get; } = new();
 
     public string SearchText
@@ -46,7 +94,9 @@ public class DeckDetailsViewModel : BindingSource
         }
     }
 
-    public DeckDetailsViewModel(StudyDeckModel model, Guid deckId)
+    public DeckDetailsViewModel(
+        StudyDeckModel model,
+        Guid deckId)
     {
         _model = model;
         DeckId = deckId;
@@ -60,6 +110,8 @@ public class DeckDetailsViewModel : BindingSource
             return;
 
         _model.DecksChanged += OnDecksChanged;
+        _model.PracticeChanged += OnPracticeChanged;
+
         _isActive = true;
 
         RefreshDeck();
@@ -71,6 +123,8 @@ public class DeckDetailsViewModel : BindingSource
             return;
 
         _model.DecksChanged -= OnDecksChanged;
+        _model.PracticeChanged -= OnPracticeChanged;
+
         _isActive = false;
     }
 
@@ -94,9 +148,19 @@ public class DeckDetailsViewModel : BindingSource
         return _model.DeleteCard(DeckId, cardId);
     }
 
+    public PracticeOperationResult StartPractice(PracticeMode mode)
+    {
+        return _model.StartPractice(DeckId, mode);
+    }
+
     private void OnDecksChanged(object? sender, EventArgs e)
     {
         RefreshDeck();
+    }
+
+    private void OnPracticeChanged(object? sender, EventArgs e)
+    {
+        RefreshPracticeState();
     }
 
     private void RefreshDeck()
@@ -111,6 +175,8 @@ public class DeckDetailsViewModel : BindingSource
         OnPropertyChanged(nameof(IsArchived));
         OnPropertyChanged(nameof(Exists));
         OnPropertyChanged(nameof(CardCount));
+
+        RefreshPracticeState();
     }
 
     private void RefreshCards()
@@ -132,5 +198,16 @@ public class DeckDetailsViewModel : BindingSource
         {
             Cards.Add(card);
         }
+    }
+
+    private void RefreshPracticeState()
+    {
+        OnPropertyChanged(nameof(DueCardCount));
+        OnPropertyChanged(nameof(CanContinuePractice));
+        OnPropertyChanged(nameof(CanStartDuePractice));
+        OnPropertyChanged(nameof(CanStartAllPractice));
+        OnPropertyChanged(nameof(IsStartPracticeVisible));
+        OnPropertyChanged(nameof(PracticeStatusText));
+        OnPropertyChanged(nameof(HasPracticeStatus));
     }
 }

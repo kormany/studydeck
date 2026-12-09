@@ -1,4 +1,5 @@
 ﻿using StudyDeck.Model;
+using StudyDeck.Model.Entities;
 using StudyDeck.Persistence;
 using StudyDeck.ViewModel;
 using StudyDeck.Views;
@@ -56,7 +57,8 @@ public partial class App : Application
                 CreateCardEditorPage(
                     model, selectedDeckId, cardId),
             selectedDeckId =>
-                CreateImportPage(model, selectedDeckId));
+                CreateImportPage(model, selectedDeckId),
+            () => CreatePracticePage(model));
     }
 
     private Page CreateCardEditorPage(
@@ -119,5 +121,21 @@ public partial class App : Application
             deckId);
 
         return new ImportPage(viewModel);
+    }
+
+    private Page CreatePracticePage(StudyDeckModel model)
+    {
+        PracticeViewModel viewModel = new(model);
+
+        return new PracticePage(
+            viewModel,
+            session => CreateResultsPage(session));
+    }
+
+    private Page CreateResultsPage(PracticeSession session)
+    {
+        ResultsViewModel viewModel = new(session);
+
+        return new ResultsPage(viewModel);
     }
 }

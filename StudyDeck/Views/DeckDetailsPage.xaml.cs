@@ -1,5 +1,6 @@
 using StudyDeck.Model;
 using StudyDeck.Model.Entities;
+using StudyDeck.Model.Practice;
 using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
@@ -9,20 +10,23 @@ public partial class DeckDetailsPage : ContentPage
     private readonly DeckDetailsViewModel _viewModel;
     private readonly Func<Guid, Guid?, Page> _createCardEditorPage;
     private readonly Func<Guid, Page> _createImportPage;
+    private readonly Func<Page> _createPracticePage;
+
     private bool _isNavigating;
     private bool _isDeleting;
-
 
     public DeckDetailsPage(
         DeckDetailsViewModel viewModel,
         Func<Guid, Guid?, Page> createCardEditorPage,
-        Func<Guid, Page> createImportPage)
+        Func<Guid, Page> createImportPage,
+        Func<Page> createPracticePage)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _createCardEditorPage = createCardEditorPage;
         _createImportPage = createImportPage;
+        _createPracticePage = createPracticePage;
 
         BindingContext = _viewModel;
     }
@@ -98,7 +102,8 @@ public partial class DeckDetailsPage : ContentPage
         if (name is null)
             return;
 
-        DeckOperationResult result = _viewModel.RenameDeck(name);
+        DeckOperationResult result =
+            _viewModel.RenameDeck(name);
 
         await HandleOperationResultAsync(result);
     }
@@ -119,6 +124,7 @@ public partial class DeckDetailsPage : ContentPage
         if (result == DeckOperationResult.Success)
         {
             await Navigation.PopAsync();
+
             return;
         }
 
@@ -154,7 +160,8 @@ public partial class DeckDetailsPage : ContentPage
             if (!confirmed)
                 return;
 
-            CardOperationResult result = _viewModel.DeleteCard(cardId);
+            CardOperationResult result =
+                _viewModel.DeleteCard(cardId);
 
             switch (result)
             {
@@ -203,6 +210,24 @@ public partial class DeckDetailsPage : ContentPage
         await OpenCardEditorAsync(cardId);
     }
 
+    private async void OnStartDuePracticeClicked(
+        object? sender, EventArgs e)
+    {
+        await OpenPracticeAsync(PracticeMode.DueCards);
+    }
+
+    private async void OnStartAllPracticeClicked(
+        object? sender, EventArgs e)
+    {
+        await OpenPracticeAsync(PracticeMode.AllCards);
+    }
+
+    private async void OnContinuePracticeClicked(
+        object? sender, EventArgs e)
+    {
+        await OpenPracticeAsync();
+    }
+
     private async Task OpenCardEditorAsync(Guid? cardId)
     {
         if (_isNavigating || _isDeleting || !_viewModel.Exists)
@@ -214,6 +239,62 @@ public partial class DeckDetailsPage : ContentPage
         {
             Page page = _createCardEditorPage(
                 _viewModel.DeckId, cardId);
+
+            await Navigation.PushAsync(page);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
+    }
+
+    private async Task OpenImportPageAsync()
+    {
+        if (_isNavigating || _isDeleting || !_viewModel.Exists)
+            return;
+
+        _isNavigating = true;
+
+        try
+        {
+            Page page = _createImportPage(_viewModel.DeckId);
+
+            await Navigation.PushAsync(page);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
+    }
+
+    private async Task OpenPracticeAsync(
+        PracticeMode? mode = null)
+    {
+        if (_isNavigating || _isDeleting || !_viewModel.Exists)
+            return;
+
+        _isNavigating = true;
+
+        try
+        {
+            if (mode.HasValue)
+            {
+                PracticeOperationResult result =
+                    _viewModel.StartPractice(mode.Value);
+
+                if (result != PracticeOperationResult.Success)
+                {
+                    await HandlePracticeResultAsync(result);
+
+                    return;
+                }
+            }
+            else if (!_viewModel.CanContinuePractice)
+            {
+                return;
+            }
+
+            Page page = _createPracticePage();
 
             await Navigation.PushAsync(page);
         }
@@ -267,22 +348,32 @@ public partial class DeckDetailsPage : ContentPage
         }
     }
 
-    private async Task OpenImportPageAsync()
+    private async Task HandlePracticeResultAsync(
+        PracticeOperationResult result)
     {
-        if (_isNavigating || _isDeleting || !_viewModel.Exists)
-            return;
-
-        _isNavigating = true;
-
-        try
+        string message = result switch
         {
-            Page page = _createImportPage(_viewModel.DeckId);
+            PracticeOperationResult.DeckNotFound =>
+                "The selected deck no longer exists.",
 
-            await Navigation.PushAsync(page);
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
+            PracticeOperationResult.DeckArchived =>
+                "Archived decks cannot be practiced.",
+
+            PracticeOperationResult.NoCardsAvailable =>
+                "There are no flashcards available for practice.",
+
+            PracticeOperationResult.SessionAlreadyActive =>
+                "Another practice session is already active.",
+
+            PracticeOperationResult.PersistenceFailed =>
+                "The practice session could not be saved.",
+
+            _ => "The practice session could not be started."
+        };
+
+        await DisplayAlertAsync(
+            "Practice unavailable",
+            message,
+            "OK");
     }
 }
