@@ -1,4 +1,4 @@
-﻿namespace StudyDeck.Model.Entities;
+﻿namespace StudyDeck.Persistence.Entities;
 
 public enum PracticeMode
 {

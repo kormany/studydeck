@@ -1,5 +1,5 @@
 ﻿using StudyDeck.Model;
-using StudyDeck.Model.Entities;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.ViewModel;
 

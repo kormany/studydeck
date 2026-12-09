@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="StudyDeck.Model/StudyDeck.Model.csproj" Id="03825b79-0b01-4f45-a651-765d75c23bcb" />
+  <Project Path="StudyDeck.Persistence.TextJSON/StudyDeck.Persistence.TextJSON.csproj" Id="21dc0d60-4214-4898-8541-1a9b2de3834e" />
   <Project Path="StudyDeck.Persistence/StudyDeck.Persistence.csproj" Id="7d294b4e-1582-4b42-8950-d410b4749afb" />
   <Project Path="StudyDeck.ViewModel/StudyDeck.ViewModel.csproj" Id="88a7ebae-ca39-4c4d-9baa-7be44bc505c7" />
   <Project Path="StudyDeck/StudyDeck.csproj">

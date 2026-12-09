@@ -1,6 +1,6 @@
 using Foundation;
 
-namespace StudyDeck
+namespace StudyDeck.Platforms.MacCatalyst
 {
     [Register("SceneDelegate")]
     public class SceneDelegate : MauiUISceneDelegate

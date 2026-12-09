@@ -1,4 +1,4 @@
-﻿namespace StudyDeck.Model.Entities;
+﻿namespace StudyDeck.Persistence.Entities;
 
 public class CardReview
 {
@@ -6,5 +6,5 @@ public class CardReview
 
     public ReviewRating Rating { get; set; }
 
-    public DateTime ReviewedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ReviewedAt { get; set; }
 }

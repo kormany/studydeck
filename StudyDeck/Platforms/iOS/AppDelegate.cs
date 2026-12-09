@@ -1,6 +1,6 @@
 ﻿using Foundation;
 
-namespace StudyDeck
+namespace StudyDeck.Platforms.iOS
 {
     [Register("AppDelegate")]
     public class AppDelegate : MauiUIApplicationDelegate

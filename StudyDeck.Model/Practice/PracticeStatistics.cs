@@ -1,4 +1,4 @@
-﻿using StudyDeck.Model.Entities;
+﻿using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Model.Practice;
 

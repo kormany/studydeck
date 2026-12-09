@@ -1,4 +1,4 @@
-﻿namespace StudyDeck.Model.Import;
+﻿namespace StudyDeck.Persistence.Import;
 
 public class DeckImportData
 {

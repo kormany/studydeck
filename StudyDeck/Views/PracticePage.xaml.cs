@@ -1,4 +1,4 @@
-using StudyDeck.Model.Entities;
+using StudyDeck.Persistence.Entities;
 using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
