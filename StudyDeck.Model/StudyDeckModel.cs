@@ -1,4 +1,5 @@
 ﻿using StudyDeck.Model.Entities;
+using StudyDeck.Model.Import;
 
 namespace StudyDeck.Model;
 
@@ -394,5 +395,166 @@ public class StudyDeckModel
                 }
             }
         }
+    }
+
+    private ImportResult PrepareImport(
+    DeckImportData? data,
+    Guid? deckId,
+    out List<Flashcard> preparedCards)
+    {
+        preparedCards = new();
+
+        if (data is null)
+            return new(ImportOperationResult.InvalidData);
+
+        Deck? existingDeck = null;
+
+        if (deckId.HasValue)
+        {
+            existingDeck = FindDeck(deckId.Value);
+
+            if (existingDeck is null)
+                return new(ImportOperationResult.DeckNotFound);
+        }
+        else
+        {
+            string name = data.Name?.Trim() ?? string.Empty;
+
+            DeckOperationResult nameResult = ValidateDeckName(name);
+
+            if (nameResult == DeckOperationResult.EmptyName)
+                return new(ImportOperationResult.EmptyName);
+
+            if (nameResult == DeckOperationResult.DuplicateName)
+                return new(ImportOperationResult.DuplicateName);
+        }
+
+        if (data.Cards is null || data.Cards.Count == 0)
+            return new(ImportOperationResult.NoCards);
+
+        Deck validationDeck = new()
+        {
+            Cards = existingDeck is null
+                ? new()
+                : new(existingDeck.Cards)
+        };
+
+        DateTime now = DateTime.UtcNow;
+
+        for (int i = 0; i < data.Cards.Count; i++)
+        {
+            CardImportData? importedCard = data.Cards[i];
+
+            if (importedCard is null)
+                return new(ImportOperationResult.InvalidCard, i + 1);
+
+            string question = importedCard.Question?.Trim()
+                ?? string.Empty;
+
+            string answer = importedCard.Answer?.Trim()
+                ?? string.Empty;
+
+            CardOperationResult validationResult =
+                ValidateCard(validationDeck, question, answer);
+
+            switch (validationResult)
+            {
+                case CardOperationResult.EmptyQuestion:
+                    return new(
+                        ImportOperationResult.EmptyQuestion, i + 1);
+
+                case CardOperationResult.EmptyAnswer:
+                    return new(
+                        ImportOperationResult.EmptyAnswer, i + 1);
+
+                case CardOperationResult.DuplicateCard:
+                    return new(
+                        ImportOperationResult.DuplicateCard, i + 1);
+
+                case CardOperationResult.Success:
+                    break;
+
+                default:
+                    throw new InvalidOperationException(
+                        "Unexpected card validation result.");
+            }
+
+            Flashcard card = new()
+            {
+                Question = question,
+                Answer = answer,
+                CreatedAt = now,
+                UpdatedAt = now,
+                NextReviewAt = now,
+                ReviewInterval = TimeSpan.Zero
+            };
+
+            validationDeck.Cards.Add(card);
+            preparedCards.Add(card);
+        }
+
+        return new(ImportOperationResult.Success);
+    }
+
+    public ImportResult ValidateImport(
+        DeckImportData? data,
+        Guid? deckId = null)
+    {
+        return PrepareImport(data, deckId, out _);
+    }
+
+    public ImportResult ImportDeck(
+    DeckImportData? data,
+    Guid? deckId = null)
+    {
+        ImportResult result = PrepareImport(
+            data, deckId, out List<Flashcard> preparedCards);
+
+        if (result.Status != ImportOperationResult.Success)
+            return result;
+
+        DateTime now = DateTime.UtcNow;
+
+        if (!deckId.HasValue)
+        {
+            Deck deck = new()
+            {
+                Name = data!.Name!.Trim(),
+                Cards = preparedCards,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+
+            _decks.Add(deck);
+
+            if (!TryCommitChange(() => _decks.Remove(deck)))
+                return new(ImportOperationResult.PersistenceFailed);
+        }
+        else
+        {
+            Deck? deck = FindDeck(deckId.Value);
+
+            if (deck is null)
+                return new(ImportOperationResult.DeckNotFound);
+
+            int previousCardCount = deck.Cards.Count;
+            DateTime previousUpdatedAt = deck.UpdatedAt;
+
+            deck.Cards.AddRange(preparedCards);
+            deck.UpdatedAt = now;
+
+            if (!TryCommitChange(() =>
+            {
+                deck.Cards.RemoveRange(
+                    previousCardCount, preparedCards.Count);
+
+                deck.UpdatedAt = previousUpdatedAt;
+            }))
+            {
+                return new(ImportOperationResult.PersistenceFailed);
+            }
+        }
+
+        return new(ImportOperationResult.Success);
     }
 }
