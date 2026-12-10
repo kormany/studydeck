@@ -9,6 +9,7 @@ public class ResultsViewModel : BindingSource
     private readonly PracticeStatistics _statistics;
 
     public string DeckName => _session.DeckName;
+    public PracticeSession Session => _session;
 
     public string ModeText =>
         _session.Mode == PracticeMode.DueCards

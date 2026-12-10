@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Persistence.TextJSON;
@@ -6,10 +7,15 @@ namespace StudyDeck.Persistence.TextJSON;
 public class JsonStudyDeckPersistence : IStudyDeckPersistence
 {
     private readonly string _filePath;
+    private readonly string _navigationFilePath;
 
     public JsonStudyDeckPersistence(string filePath)
     {
         _filePath = Path.GetFullPath(filePath);
+
+        _navigationFilePath = Path.Combine(
+            Path.GetDirectoryName(_filePath)!,
+            "navigation.json");
     }
 
     public StudyDeckData Load()
@@ -30,17 +36,11 @@ public class JsonStudyDeckPersistence : IStudyDeckPersistence
         }
         catch (FileNotFoundException)
         {
-            return new StudyDeckData
-            {
-                Decks = new()
-            };
+            return new StudyDeckData { Decks = new() };
         }
         catch (DirectoryNotFoundException)
         {
-            return new StudyDeckData
-            {
-                Decks = new()
-            };
+            return new StudyDeckData { Decks = new() };
         }
         catch (JsonException exception)
         {
@@ -52,25 +52,67 @@ public class JsonStudyDeckPersistence : IStudyDeckPersistence
 
     public void Save(StudyDeckData data)
     {
-        string directory = Path.GetDirectoryName(_filePath)!;
+        WriteFile(
+            _filePath,
+            data,
+            StudyDeckJsonContext.Default.StudyDeckData);
+    }
 
-        Directory.CreateDirectory(directory);
+    public List<NavigatedPage> LoadNavigationStack()
+    {
+        try
+        {
+            using FileStream stream =
+                File.OpenRead(_navigationFilePath);
 
-        string temporaryFilePath = _filePath + ".tmp";
+            return JsonSerializer.Deserialize(
+                stream,
+                StudyDeckJsonContext.Default.NavigationStack)
+                ?? new();
+        }
+        catch (FileNotFoundException)
+        {
+            return new();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return new();
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException(
+                "The stored navigation state is invalid.",
+                exception);
+        }
+    }
+
+    public void SaveNavigationStack(List<NavigatedPage> pages)
+    {
+        WriteFile(
+            _navigationFilePath,
+            pages,
+            StudyDeckJsonContext.Default.NavigationStack);
+    }
+
+    private void WriteFile<T>(
+        string filePath,
+        T data,
+        JsonTypeInfo<T> typeInfo)
+    {
+        Directory.CreateDirectory(
+            Path.GetDirectoryName(filePath)!);
+
+        string temporaryFilePath = filePath + ".tmp";
 
         using (FileStream stream = File.Create(temporaryFilePath))
         {
-            JsonSerializer.Serialize(
-                stream,
-                data,
-                StudyDeckJsonContext.Default.StudyDeckData);
-
+            JsonSerializer.Serialize(stream, data, typeInfo);
             stream.Flush(flushToDisk: true);
         }
 
         File.Move(
             temporaryFilePath,
-            _filePath,
+            filePath,
             overwrite: true);
     }
 }

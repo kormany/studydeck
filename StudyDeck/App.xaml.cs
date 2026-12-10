@@ -12,14 +12,14 @@ public partial class App : Application, INavigationSystem
     private StudyDeckModel? _model;
     private NavigationPage? _navigationPage;
     private bool _isNavigating;
-
+    private IStudyDeckPersistence? _persistence;
     public App()
     {
         InitializeComponent();
     }
 
     protected override Window CreateWindow(
-        IActivationState? activationState)
+    IActivationState? activationState)
     {
         try
         {
@@ -27,17 +27,20 @@ public partial class App : Application, INavigationSystem
                 FileSystem.AppDataDirectory,
                 "studydeck.json");
 
-            IStudyDeckPersistence persistence =
-                new JsonStudyDeckPersistence(filePath);
+            _persistence = new JsonStudyDeckPersistence(filePath);
 
-            _model = new StudyDeckModel(persistence);
+            _model = new StudyDeckModel(_persistence);
 
             HomeViewModel viewModel = new(_model, this);
 
             _navigationPage = new NavigationPage(
                 new HomePage(viewModel));
 
-            return new Window(_navigationPage);
+            Window window = new(_navigationPage);
+
+            RegisterLifecycleEvents(window);
+
+            return window;
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -137,10 +140,14 @@ public partial class App : Application, INavigationSystem
     }
 
     private async Task NavigateAsync(
-        Func<NavigationPage, Task> navigate)
+    Func<NavigationPage, Task> navigate)
     {
-        if (_navigationPage is null || _isNavigating)
+        if (_navigationPage is null ||
+            _isNavigating ||
+            _isRestoring)
+        {
             return;
+        }
 
         _isNavigating = true;
 
@@ -151,6 +158,7 @@ public partial class App : Application, INavigationSystem
         finally
         {
             _isNavigating = false;
+            SaveNavigationState();
         }
     }
 

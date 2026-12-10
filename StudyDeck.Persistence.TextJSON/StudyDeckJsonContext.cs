@@ -9,6 +9,9 @@ namespace StudyDeck.Persistence.TextJSON;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(StudyDeckData))]
 [JsonSerializable(typeof(DeckImportData))]
+[JsonSerializable(
+    typeof(List<NavigatedPage>),
+    TypeInfoPropertyName = "NavigationStack")]
 internal partial class StudyDeckJsonContext : JsonSerializerContext
 {
 }

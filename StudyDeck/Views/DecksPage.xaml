@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:StudyDeck.ViewModel;assembly=StudyDeck.ViewModel"
-    xmlns:entities="clr-namespace:StudyDeck.Persistence.Entities;assembly=StudyDeck.Model"
+    xmlns:entities="clr-namespace:StudyDeck.Persistence.Entities;assembly=StudyDeck.Persistence"
     x:Class="StudyDeck.Views.DecksPage"
     x:DataType="vm:DecksViewModel"
     Title="Decks"
