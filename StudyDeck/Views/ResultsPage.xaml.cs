@@ -4,38 +4,20 @@ namespace StudyDeck.Views;
 
 public partial class ResultsPage : ContentPage
 {
-    private bool _isNavigating;
+    private readonly INavigationSystem _navigation;
 
-    public ResultsPage(ResultsViewModel viewModel)
+    public ResultsPage(
+        ResultsViewModel viewModel,
+        INavigationSystem navigation)
     {
         InitializeComponent();
 
+        _navigation = navigation;
         BindingContext = viewModel;
     }
 
-    protected override bool OnBackButtonPressed()
+    private async void OnDoneClicked(object? sender, EventArgs e)
     {
-        if (_isNavigating)
-            return true;
-
-        return base.OnBackButtonPressed();
-    }
-
-    private async void OnDoneClicked(
-        object? sender, EventArgs e)
-    {
-        if (_isNavigating)
-            return;
-
-        _isNavigating = true;
-
-        try
-        {
-            await Navigation.PopAsync();
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
+        await _navigation.GoBackAsync();
     }
 }

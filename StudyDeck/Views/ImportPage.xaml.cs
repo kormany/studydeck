@@ -1,5 +1,4 @@
 using System.Text;
-using Microsoft.Maui.Storage;
 using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
@@ -9,15 +8,20 @@ public partial class ImportPage : ContentPage
     private const int MaxFileCharacters = 1_000_000;
 
     private readonly ImportViewModel _viewModel;
+    private readonly INavigationSystem _navigation;
 
     private bool _isPickingFile;
     private bool _isClosing;
 
-    public ImportPage(ImportViewModel viewModel)
+    public ImportPage(
+    ImportViewModel viewModel,
+    INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
+        _navigation = navigation;
+
         BindingContext = _viewModel;
     }
 
@@ -141,7 +145,7 @@ public partial class ImportPage : ContentPage
 
         try
         {
-            await Navigation.PopAsync();
+            await _navigation.GoBackAsync();
         }
         finally
         {

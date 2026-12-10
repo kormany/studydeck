@@ -6,19 +6,19 @@ namespace StudyDeck.Views;
 public partial class PracticePage : ContentPage
 {
     private readonly PracticeViewModel _viewModel;
-    private readonly Func<PracticeSession, Page> _createResultsPage;
+    private readonly INavigationSystem _navigation;
 
     private bool _isShowingOptions;
     private bool _isNavigating;
 
     public PracticePage(
         PracticeViewModel viewModel,
-        Func<PracticeSession, Page> createResultsPage)
+        INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
-        _createResultsPage = createResultsPage;
+        _navigation = navigation;
 
         BindingContext = _viewModel;
     }
@@ -47,8 +47,7 @@ public partial class PracticePage : ContentPage
         return base.OnBackButtonPressed();
     }
 
-    private async void OnCloseClicked(
-        object? sender, EventArgs e)
+    private async void OnCloseClicked(object? sender, EventArgs e)
     {
         if (_isShowingOptions || _isNavigating)
             return;
@@ -73,7 +72,7 @@ public partial class PracticePage : ContentPage
             {
                 bool confirmed = await DisplayAlertAsync(
                     "End practice",
-                    "Do you want to end this practice session? Your completed reviews will be kept.",
+                    "Do you want to end this practice session?",
                     "End practice",
                     "Cancel");
 
@@ -96,7 +95,7 @@ public partial class PracticePage : ContentPage
 
         try
         {
-            await Navigation.PopAsync();
+            await _navigation.GoBackAsync();
         }
         finally
         {
@@ -105,7 +104,8 @@ public partial class PracticePage : ContentPage
     }
 
     private async void OnPracticeEnded(
-        object? sender, PracticeSession session)
+        object? sender,
+        PracticeSession session)
     {
         if (_isNavigating)
             return;
@@ -114,11 +114,7 @@ public partial class PracticePage : ContentPage
 
         try
         {
-            Page resultsPage = _createResultsPage(session);
-
-            Navigation.InsertPageBefore(resultsPage, this);
-
-            await Navigation.PopAsync();
+            await _navigation.ShowResultsAsync(session);
         }
         finally
         {

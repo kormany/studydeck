@@ -7,20 +7,16 @@ namespace StudyDeck.Views;
 public partial class DecksPage : ContentPage
 {
     private readonly DecksViewModel _viewModel;
-    private readonly Func<Guid, Page> _createDeckDetailsPage;
-    private readonly Func<Page> _createImportPage;
-    private bool _isNavigating;
+    private readonly INavigationSystem _navigation;
 
     public DecksPage(
     DecksViewModel viewModel,
-    Func<Guid, Page> createDeckDetailsPage,
-    Func<Page> createImportPage)
+    INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
-        _createDeckDetailsPage = createDeckDetailsPage;
-        _createImportPage = createImportPage;
+        _navigation = navigation;
 
         BindingContext = _viewModel;
 
@@ -91,48 +87,26 @@ public partial class DecksPage : ContentPage
     }
 
     private async void OnDeckSelected(
-        object? sender, SelectionChangedEventArgs e)
+    object? sender,
+    SelectionChangedEventArgs e)
     {
-        if (_isNavigating ||
-            e.CurrentSelection.FirstOrDefault() is not Deck deck)
-        {
+        if (e.CurrentSelection.FirstOrDefault() is not Deck deck)
             return;
-        }
 
-        _isNavigating = true;
+        if (sender is CollectionView collectionView)
+            collectionView.SelectedItem = null;
 
-        try
-        {
-            if (sender is CollectionView collectionView)
-                collectionView.SelectedItem = null;
-
-            Page page = _createDeckDetailsPage(deck.Id);
-
-            await Navigation.PushAsync(page);
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
+        await _navigation.OpenDeckDetailsAsync(deck.Id);
     }
 
     private async void OnImportClicked(object? sender, EventArgs e)
     {
-        if (_isNavigating)
-            return;
+        await _navigation.OpenImportAsync();
+    }
 
-        _isNavigating = true;
-
-        try
-        {
-            Page page = _createImportPage();
-
-            await Navigation.PushAsync(page);
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
+    private async void OnBackClicked(object? sender, EventArgs e)
+    {
+        await _navigation.GoBackAsync();
     }
 
     protected override void OnAppearing()
@@ -145,11 +119,5 @@ public partial class DecksPage : ContentPage
     {
         _viewModel.Deactivate();
         base.OnDisappearing();
-    }
-
-    private async void OnBackClicked(object? sender, EventArgs e)
-    {
-        if (!_isNavigating)
-            await Navigation.PopAsync();
     }
 }

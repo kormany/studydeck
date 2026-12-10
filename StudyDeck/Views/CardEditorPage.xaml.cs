@@ -6,13 +6,18 @@ namespace StudyDeck.Views;
 public partial class CardEditorPage : ContentPage
 {
     private readonly CardEditorViewModel _viewModel;
+    private readonly INavigationSystem _navigation;
     private bool _isHandlingResult;
 
-    public CardEditorPage(CardEditorViewModel viewModel)
+    public CardEditorPage(
+    CardEditorViewModel viewModel,
+    INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
+        _navigation = navigation;
+
         BindingContext = _viewModel;
     }
 
@@ -29,7 +34,7 @@ public partial class CardEditorPage : ContentPage
                 "The deck or flashcard no longer exists.",
                 "OK");
 
-            await Navigation.PopAsync();
+            await _navigation.GoBackAsync();
         }
     }
 
@@ -43,7 +48,7 @@ public partial class CardEditorPage : ContentPage
     private async void OnBackClicked(object? sender, EventArgs e)
     {
         if (!_isHandlingResult)
-            await Navigation.PopAsync();
+            await _navigation.GoBackAsync();
     }
 
     private async void OnSaveCompleted(
@@ -60,7 +65,7 @@ public partial class CardEditorPage : ContentPage
             switch (result)
             {
                 case CardOperationResult.Success:
-                    await Navigation.PopAsync();
+                    await _navigation.GoBackAsync();
                     break;
 
                 case CardOperationResult.EmptyQuestion:
@@ -91,7 +96,7 @@ public partial class CardEditorPage : ContentPage
                         "The deck or flashcard no longer exists.",
                         "OK");
 
-                    await Navigation.PopAsync();
+                    await _navigation.GoBackAsync();
                     break;
 
                 case CardOperationResult.PersistenceFailed:

@@ -7,15 +7,19 @@ using StudyDeck.Views;
 
 namespace StudyDeck;
 
-public partial class App : Application
+public partial class App : Application, INavigationSystem
 {
+    private StudyDeckModel? _model;
+    private NavigationPage? _navigationPage;
+    private bool _isNavigating;
+
     public App()
     {
         InitializeComponent();
     }
 
     protected override Window CreateWindow(
-    IActivationState? activationState)
+        IActivationState? activationState)
     {
         try
         {
@@ -26,10 +30,14 @@ public partial class App : Application
             IStudyDeckPersistence persistence =
                 new JsonStudyDeckPersistence(filePath);
 
-            StudyDeckModel model = new(persistence);
+            _model = new StudyDeckModel(persistence);
 
-            return new Window(
-                new NavigationPage(CreateHomePage(model)));
+            HomeViewModel viewModel = new(_model, this);
+
+            _navigationPage = new NavigationPage(
+                new HomePage(viewModel));
+
+            return new Window(_navigationPage);
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -40,31 +48,110 @@ public partial class App : Application
         }
     }
 
-    private Page CreateDeckDetailsPage(
-    StudyDeckModel model,
-    Guid deckId)
+    public Task OpenDecksAsync()
     {
-        DeckDetailsViewModel viewModel = new(model, deckId);
-
-        return new DeckDetailsPage(
-            viewModel,
-            (selectedDeckId, cardId) =>
-                CreateCardEditorPage(
-                    model, selectedDeckId, cardId),
-            selectedDeckId =>
-                CreateImportPage(model, selectedDeckId),
-            () => CreatePracticePage(model));
+        return OpenPageAsync(model =>
+            new DecksPage(
+                new DecksViewModel(model),
+                this));
     }
 
-    private Page CreateCardEditorPage(
-        StudyDeckModel model,
-        Guid deckId,
-        Guid? cardId)
+    public Task OpenDeckDetailsAsync(Guid deckId)
     {
-        CardEditorViewModel viewModel =
-            new(model, deckId, cardId);
+        return OpenPageAsync(model =>
+            new DeckDetailsPage(
+                new DeckDetailsViewModel(model, deckId),
+                this));
+    }
 
-        return new CardEditorPage(viewModel);
+    public Task OpenCardEditorAsync(
+        Guid deckId,
+        Guid? cardId = null)
+    {
+        return OpenPageAsync(model =>
+            new CardEditorPage(
+                new CardEditorViewModel(model, deckId, cardId),
+                this));
+    }
+
+    public Task OpenImportAsync(Guid? deckId = null)
+    {
+        return OpenPageAsync(model =>
+            new ImportPage(
+                new ImportViewModel(
+                    model,
+                    new JsonDeckImportReader(),
+                    deckId),
+                this));
+    }
+
+    public Task OpenPracticeAsync()
+    {
+        if (_model?.HasActivePractice != true)
+            return Task.CompletedTask;
+
+        return OpenPageAsync(model =>
+            new PracticePage(
+                new PracticeViewModel(model),
+                this));
+    }
+
+    public Task ShowResultsAsync(PracticeSession session)
+    {
+        return NavigateAsync(async navigation =>
+        {
+            if (navigation.CurrentPage is not PracticePage practicePage)
+                return;
+
+            ResultsPage resultsPage = new(
+                new ResultsViewModel(session),
+                this);
+
+            navigation.Navigation.InsertPageBefore(
+                resultsPage,
+                practicePage);
+
+            await navigation.PopAsync();
+        });
+    }
+
+    public Task GoBackAsync()
+    {
+        return NavigateAsync(async navigation =>
+        {
+            if (navigation.Navigation.NavigationStack.Count > 1)
+                await navigation.PopAsync();
+        });
+    }
+
+    private Task OpenPageAsync(
+        Func<StudyDeckModel, Page> createPage)
+    {
+        if (_model is null)
+            return Task.CompletedTask;
+
+        StudyDeckModel model = _model;
+
+        return NavigateAsync(navigation =>
+            navigation.PushAsync(createPage(model)));
+    }
+
+    private async Task NavigateAsync(
+        Func<NavigationPage, Task> navigate)
+    {
+        if (_navigationPage is null || _isNavigating)
+            return;
+
+        _isNavigating = true;
+
+        try
+        {
+            await navigate(_navigationPage);
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
     }
 
     private Page CreateLoadingErrorPage()
@@ -88,8 +175,7 @@ public partial class App : Application
                         Text = "Unable to load StudyDeck",
                         FontSize = 24,
                         FontAttributes = FontAttributes.Bold,
-                        HorizontalTextAlignment =
-                            TextAlignment.Center
+                        HorizontalTextAlignment = TextAlignment.Center
                     },
 
                     new Label
@@ -98,60 +184,10 @@ public partial class App : Application
                                "Your existing data has not been overwritten. " +
                                "Please restart the application.",
                         FontSize = 16,
-                        HorizontalTextAlignment =
-                            TextAlignment.Center
+                        HorizontalTextAlignment = TextAlignment.Center
                     }
                 }
             }
         };
-    }
-
-    private Page CreateImportPage(
-        StudyDeckModel model,
-        Guid? deckId = null)
-    {
-        ImportViewModel viewModel = new(
-            model,
-            new JsonDeckImportReader(),
-            deckId);
-
-        return new ImportPage(viewModel);
-    }
-
-    private Page CreatePracticePage(StudyDeckModel model)
-    {
-        PracticeViewModel viewModel = new(model);
-
-        return new PracticePage(
-            viewModel,
-            session => CreateResultsPage(session));
-    }
-
-    private Page CreateResultsPage(PracticeSession session)
-    {
-        ResultsViewModel viewModel = new(session);
-
-        return new ResultsPage(viewModel);
-    }
-
-    private Page CreateHomePage(StudyDeckModel model)
-    {
-        HomeViewModel viewModel = new(model);
-
-        return new HomePage(
-            viewModel,
-            () => CreateDecksPage(model),
-            deckId => CreateDeckDetailsPage(model, deckId),
-            () => CreatePracticePage(model));
-    }
-
-    private Page CreateDecksPage(StudyDeckModel model)
-    {
-        DecksViewModel viewModel = new(model);
-
-        return new DecksPage(
-            viewModel,
-            deckId => CreateDeckDetailsPage(model, deckId),
-            () => CreateImportPage(model));
     }
 }

@@ -5,25 +5,12 @@ namespace StudyDeck.Views;
 public partial class HomePage : ContentPage
 {
     private readonly HomeViewModel _viewModel;
-    private readonly Func<Page> _createDecksPage;
-    private readonly Func<Guid, Page> _createDeckDetailsPage;
-    private readonly Func<Page> _createPracticePage;
 
-    private bool _isNavigating;
-
-    public HomePage(
-        HomeViewModel viewModel,
-        Func<Page> createDecksPage,
-        Func<Guid, Page> createDeckDetailsPage,
-        Func<Page> createPracticePage)
+    public HomePage(HomeViewModel viewModel)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
-        _createDecksPage = createDecksPage;
-        _createDeckDetailsPage = createDeckDetailsPage;
-        _createPracticePage = createPracticePage;
-
         BindingContext = _viewModel;
     }
 
@@ -35,35 +22,17 @@ public partial class HomePage : ContentPage
 
     private async void OnBrowseDecksClicked(object? sender, EventArgs e)
     {
-        await NavigateAsync(_createDecksPage);
+        await _viewModel.OpenDecksAsync();
     }
 
     private async void OnContinuePracticeClicked(object? sender, EventArgs e)
     {
-        if (_viewModel.HasActivePractice)
-            await NavigateAsync(_createPracticePage);
+        await _viewModel.ContinuePracticeAsync();
     }
 
     private async void OnDeckTapped(object? sender, TappedEventArgs e)
     {
         if (e.Parameter is Guid deckId)
-            await NavigateAsync(() => _createDeckDetailsPage(deckId));
-    }
-
-    private async Task NavigateAsync(Func<Page> createPage)
-    {
-        if (_isNavigating)
-            return;
-
-        _isNavigating = true;
-
-        try
-        {
-            await Navigation.PushAsync(createPage());
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
+            await _viewModel.OpenDeckAsync(deckId);
     }
 }

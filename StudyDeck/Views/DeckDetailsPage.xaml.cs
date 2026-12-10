@@ -8,25 +8,19 @@ namespace StudyDeck.Views;
 public partial class DeckDetailsPage : ContentPage
 {
     private readonly DeckDetailsViewModel _viewModel;
-    private readonly Func<Guid, Guid?, Page> _createCardEditorPage;
-    private readonly Func<Guid, Page> _createImportPage;
-    private readonly Func<Page> _createPracticePage;
+    private readonly INavigationSystem _navigation;
 
     private bool _isNavigating;
     private bool _isDeleting;
 
     public DeckDetailsPage(
-        DeckDetailsViewModel viewModel,
-        Func<Guid, Guid?, Page> createCardEditorPage,
-        Func<Guid, Page> createImportPage,
-        Func<Page> createPracticePage)
+    DeckDetailsViewModel viewModel,
+    INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
-        _createCardEditorPage = createCardEditorPage;
-        _createImportPage = createImportPage;
-        _createPracticePage = createPracticePage;
+        _navigation = navigation;
 
         BindingContext = _viewModel;
     }
@@ -48,7 +42,7 @@ public partial class DeckDetailsPage : ContentPage
     private async void OnBackClicked(object? sender, EventArgs e)
     {
         if (!_isNavigating && !_isDeleting)
-            await Navigation.PopAsync();
+            await _navigation.GoBackAsync();
     }
 
     private async void OnOptionsClicked(object? sender, EventArgs e)
@@ -123,7 +117,7 @@ public partial class DeckDetailsPage : ContentPage
 
         if (result == DeckOperationResult.Success)
         {
-            await Navigation.PopAsync();
+            await _navigation.GoBackAsync();
 
             return;
         }
@@ -178,7 +172,7 @@ public partial class DeckDetailsPage : ContentPage
                         "This deck no longer exists.",
                         "OK");
 
-                    await Navigation.PopAsync();
+                    await _navigation.GoBackAsync();
                     break;
 
                 case CardOperationResult.PersistenceFailed:
@@ -237,10 +231,9 @@ public partial class DeckDetailsPage : ContentPage
 
         try
         {
-            Page page = _createCardEditorPage(
-                _viewModel.DeckId, cardId);
-
-            await Navigation.PushAsync(page);
+            await _navigation.OpenCardEditorAsync(
+                _viewModel.DeckId,
+                cardId);
         }
         finally
         {
@@ -257,9 +250,7 @@ public partial class DeckDetailsPage : ContentPage
 
         try
         {
-            Page page = _createImportPage(_viewModel.DeckId);
-
-            await Navigation.PushAsync(page);
+            await _navigation.OpenImportAsync(_viewModel.DeckId);
         }
         finally
         {
@@ -267,8 +258,7 @@ public partial class DeckDetailsPage : ContentPage
         }
     }
 
-    private async Task OpenPracticeAsync(
-        PracticeMode? mode = null)
+    private async Task OpenPracticeAsync(PracticeMode? mode = null)
     {
         if (_isNavigating || _isDeleting || !_viewModel.Exists)
             return;
@@ -285,7 +275,6 @@ public partial class DeckDetailsPage : ContentPage
                 if (result != PracticeOperationResult.Success)
                 {
                     await HandlePracticeResultAsync(result);
-
                     return;
                 }
             }
@@ -294,9 +283,7 @@ public partial class DeckDetailsPage : ContentPage
                 return;
             }
 
-            Page page = _createPracticePage();
-
-            await Navigation.PushAsync(page);
+            await _navigation.OpenPracticeAsync();
         }
         finally
         {
@@ -329,7 +316,7 @@ public partial class DeckDetailsPage : ContentPage
                     "This deck no longer exists.",
                     "OK");
 
-                await Navigation.PopAsync();
+                await _navigation.GoBackAsync();
                 break;
 
             case DeckOperationResult.PersistenceFailed:

@@ -6,6 +6,7 @@ public class HomeViewModel : BindingSource
 {
     private readonly StudyDeckModel _model;
     private HomeStatistics _statistics;
+    private readonly INavigationSystem _navigation;
 
     public int ActiveDeckCount => _statistics.ActiveDeckCount;
 
@@ -69,11 +70,25 @@ public class HomeViewModel : BindingSource
         }
     }
 
-    public HomeViewModel(StudyDeckModel model)
+    public HomeViewModel(
+    StudyDeckModel model,
+    INavigationSystem navigation)
     {
         _model = model;
+        _navigation = navigation;
         _statistics = _model.GetHomeStatistics();
     }
+
+    public Task OpenDecksAsync() =>
+    _navigation.OpenDecksAsync();
+
+    public Task OpenDeckAsync(Guid deckId) =>
+        _navigation.OpenDeckDetailsAsync(deckId);
+
+    public Task ContinuePracticeAsync() =>
+        HasActivePractice
+            ? _navigation.OpenPracticeAsync()
+            : Task.CompletedTask;
 
     public void Refresh()
     {
