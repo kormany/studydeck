@@ -15,7 +15,7 @@ public partial class App : Application
     }
 
     protected override Window CreateWindow(
-        IActivationState? activationState)
+    IActivationState? activationState)
     {
         try
         {
@@ -28,14 +28,8 @@ public partial class App : Application
 
             StudyDeckModel model = new(persistence);
 
-            DecksViewModel viewModel = new(model);
-
             return new Window(
-                new NavigationPage(
-                    new DecksPage(
-                        viewModel,
-                        deckId => CreateDeckDetailsPage(model, deckId),
-                        () => CreateImportPage(model))));
+                new NavigationPage(CreateHomePage(model)));
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -138,5 +132,26 @@ public partial class App : Application
         ResultsViewModel viewModel = new(session);
 
         return new ResultsPage(viewModel);
+    }
+
+    private Page CreateHomePage(StudyDeckModel model)
+    {
+        HomeViewModel viewModel = new(model);
+
+        return new HomePage(
+            viewModel,
+            () => CreateDecksPage(model),
+            deckId => CreateDeckDetailsPage(model, deckId),
+            () => CreatePracticePage(model));
+    }
+
+    private Page CreateDecksPage(StudyDeckModel model)
+    {
+        DecksViewModel viewModel = new(model);
+
+        return new DecksPage(
+            viewModel,
+            deckId => CreateDeckDetailsPage(model, deckId),
+            () => CreateImportPage(model));
     }
 }

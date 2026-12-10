@@ -134,4 +134,22 @@ public partial class DecksPage : ContentPage
             _isNavigating = false;
         }
     }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _viewModel.Activate();
+    }
+
+    protected override void OnDisappearing()
+    {
+        _viewModel.Deactivate();
+        base.OnDisappearing();
+    }
+
+    private async void OnBackClicked(object? sender, EventArgs e)
+    {
+        if (!_isNavigating)
+            await Navigation.PopAsync();
+    }
 }

@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:StudyDeck.ViewModel;assembly=StudyDeck.ViewModel"
+    xmlns:model="clr-namespace:StudyDeck.Model;assembly=StudyDeck.Model"
+    x:Class="StudyDeck.Views.HomePage"
+    x:DataType="vm:HomeViewModel"
+    Title="StudyDeck"
+    NavigationPage.HasNavigationBar="False"
+    BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}">
+
+    <ContentPage.Resources>
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="BackgroundColor"
+                    Value="{AppThemeBinding Light=White, Dark=#1E293B}" />
+            <Setter Property="Stroke"
+                    Value="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+
+        <Style x:Key="SecondaryLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor"
+                    Value="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="Label">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontAttributes" Value="Bold" />
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#2563EB" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HeightRequest" Value="48" />
+        </Style>
+
+    </ContentPage.Resources>
+
+    <ScrollView>
+
+        <VerticalStackLayout Padding="20"
+                             Spacing="16">
+
+            <VerticalStackLayout Spacing="4">
+
+                <Label Text="StudyDeck"
+                       FontSize="32"
+                       FontAttributes="Bold" />
+
+                <Label Text="Your learning overview"
+                       Style="{StaticResource SecondaryLabel}" />
+
+            </VerticalStackLayout>
+
+            <Border BackgroundColor="#2563EB"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="20">
+
+                <VerticalStackLayout Spacing="6">
+
+                    <Label Text="Due for review"
+                           TextColor="White"
+                           FontSize="16" />
+
+                    <Label Text="{Binding DueCardCount}"
+                           TextColor="White"
+                           FontSize="42"
+                           FontAttributes="Bold" />
+
+                    <Label Text="{Binding DueDecksText}"
+                           TextColor="#DBEAFE"
+                           FontSize="14" />
+
+                </VerticalStackLayout>
+
+            </Border>
+
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="12">
+
+                <Border Style="{StaticResource CardBorder}">
+
+                    <VerticalStackLayout Spacing="6">
+
+                        <Label Text="{Binding ActiveDeckCount}"
+                               FontSize="28"
+                               FontAttributes="Bold" />
+
+                        <Label Text="Active decks"
+                               Style="{StaticResource SecondaryLabel}" />
+
+                    </VerticalStackLayout>
+
+                </Border>
+
+                <Border Grid.Column="1"
+                        Style="{StaticResource CardBorder}">
+
+                    <VerticalStackLayout Spacing="6">
+
+                        <Label Text="{Binding CardCount}"
+                               FontSize="28"
+                               FontAttributes="Bold" />
+
+                        <Label Text="Flashcards"
+                               Style="{StaticResource SecondaryLabel}" />
+
+                    </VerticalStackLayout>
+
+                </Border>
+
+            </Grid>
+
+            <Button Text="Browse decks"
+                    Style="{StaticResource PrimaryButton}"
+                    Clicked="OnBrowseDecksClicked" />
+
+            <Border Style="{StaticResource CardBorder}"
+                    IsVisible="{Binding HasActivePractice}">
+
+                <VerticalStackLayout Spacing="10">
+
+                    <Label Text="Unfinished practice"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+
+                    <Label Text="{Binding ActiveDeckName}"
+                           FontSize="16" />
+
+                    <Label Text="{Binding PracticeProgressText}"
+                           Style="{StaticResource SecondaryLabel}" />
+
+                    <ProgressBar Progress="{Binding PracticeProgress}"
+                                 ProgressColor="#2563EB" />
+
+                    <Button Text="Continue practice"
+                            Style="{StaticResource PrimaryButton}"
+                            Clicked="OnContinuePracticeClicked" />
+
+                </VerticalStackLayout>
+
+            </Border>
+
+            <VerticalStackLayout
+                IsVisible="{Binding HasDueDecks}"
+                Spacing="10">
+
+                <Label Text="Due decks"
+                       Style="{StaticResource SectionTitle}" />
+
+                <VerticalStackLayout
+                    BindableLayout.ItemsSource="{Binding DueDecks}"
+                    Spacing="10">
+
+                    <BindableLayout.ItemTemplate>
+
+                        <DataTemplate x:DataType="model:DeckSummary">
+
+                            <Border Style="{StaticResource CardBorder}">
+
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Tapped="OnDeckTapped"
+                                        CommandParameter="{Binding Id}" />
+                                </Border.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="12">
+
+                                    <VerticalStackLayout Spacing="4">
+
+                                        <Label Text="{Binding Name}"
+                                               FontSize="16"
+                                               FontAttributes="Bold" />
+
+                                        <Label Text="{Binding DueCardCount, StringFormat='{0} cards due'}"
+                                               TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
+                                               FontSize="13" />
+
+                                    </VerticalStackLayout>
+
+                                    <Label Grid.Column="1"
+                                           Text="›"
+                                           FontSize="24"
+                                           VerticalOptions="Center"
+                                           Style="{StaticResource SecondaryLabel}" />
+
+                                </Grid>
+
+                            </Border>
+
+                        </DataTemplate>
+
+                    </BindableLayout.ItemTemplate>
+
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+
+            <VerticalStackLayout
+                IsVisible="{Binding HasRecentlyPracticedDecks}"
+                Spacing="10">
+
+                <Label Text="Recently practiced"
+                       Style="{StaticResource SectionTitle}" />
+
+                <VerticalStackLayout
+                    BindableLayout.ItemsSource="{Binding RecentlyPracticedDecks}"
+                    Spacing="10">
+
+                    <BindableLayout.ItemTemplate>
+
+                        <DataTemplate x:DataType="model:DeckSummary">
+
+                            <Border Style="{StaticResource CardBorder}">
+
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Tapped="OnDeckTapped"
+                                        CommandParameter="{Binding Id}" />
+                                </Border.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="12">
+
+                                    <VerticalStackLayout Spacing="4">
+
+                                        <Label Text="{Binding Name}"
+                                               FontSize="16"
+                                               FontAttributes="Bold" />
+
+                                        <Label Text="{Binding LastPracticedAt, StringFormat='Last practiced: {0:g}'}"
+                                               Style="{StaticResource SecondaryLabel}" />
+
+                                    </VerticalStackLayout>
+
+                                    <Label Grid.Column="1"
+                                           Text="›"
+                                           FontSize="24"
+                                           VerticalOptions="Center"
+                                           Style="{StaticResource SecondaryLabel}" />
+
+                                </Grid>
+
+                            </Border>
+
+                        </DataTemplate>
+
+                    </BindableLayout.ItemTemplate>
+
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+
+    </ScrollView>
+
+</ContentPage>

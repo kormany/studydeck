@@ -11,6 +11,7 @@ public class DecksViewModel : BindingSource
     private string _searchText = string.Empty;
     private bool _showArchived;
     private DeckSortOrder _sortOrder = DeckSortOrder.NameAscending;
+    private bool _isActive;
 
     public ObservableCollection<Deck> Decks { get; } = new();
 
@@ -64,8 +65,6 @@ public class DecksViewModel : BindingSource
     public DecksViewModel(StudyDeckModel model)
     {
         _model = model;
-        _model.DecksChanged += OnDecksChanged;
-
         RefreshDecks();
     }
 
@@ -102,5 +101,25 @@ public class DecksViewModel : BindingSource
 
         foreach (Deck deck in decks)
             Decks.Add(deck);
+    }
+
+    public void Activate()
+    {
+        if (_isActive)
+            return;
+
+        _model.DecksChanged += OnDecksChanged;
+        _isActive = true;
+
+        RefreshDecks();
+    }
+
+    public void Deactivate()
+    {
+        if (!_isActive)
+            return;
+
+        _model.DecksChanged -= OnDecksChanged;
+        _isActive = false;
     }
 }
