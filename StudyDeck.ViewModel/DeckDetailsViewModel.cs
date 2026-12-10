@@ -2,6 +2,7 @@
 using StudyDeck.Model;
 using StudyDeck.Persistence.Entities;
 using StudyDeck.Model.Practice;
+using StudyDeck.Persistence.Import;
 
 namespace StudyDeck.ViewModel;
 
@@ -44,6 +45,11 @@ public class DeckDetailsViewModel : BindingSource
         !IsArchived &&
         !_model.HasActivePractice &&
         CardCount > 0;
+
+    public DeckImportData? GetExportData()
+    {
+        return _model.GetDeckExportData(DeckId);
+    }
 
     public bool IsStartPracticeVisible =>
         !CanContinuePractice;

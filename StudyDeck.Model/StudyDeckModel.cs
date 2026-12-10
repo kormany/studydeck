@@ -53,6 +53,30 @@ public partial class StudyDeckModel
         return DeckOperationResult.Success;
     }
 
+    public DeckImportData? GetDeckExportData(Guid deckId)
+    {
+        Deck? deck = FindDeck(deckId);
+
+        if (deck is null)
+            return null;
+
+        List<CardImportData?> cards = new();
+
+        foreach (Flashcard card in deck.Cards)
+        {
+            cards.Add(new CardImportData
+            {
+                Question = card.Question,
+                Answer = card.Answer
+            });
+        }
+
+        return new DeckImportData
+        {
+            Name = deck.Name,
+            Cards = cards
+        };
+    }
     public DeckOperationResult RenameDeck(
     Guid deckId,
     string? name)

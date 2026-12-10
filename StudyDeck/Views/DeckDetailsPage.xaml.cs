@@ -2,6 +2,9 @@ using StudyDeck.Model;
 using StudyDeck.Model.Practice;
 using StudyDeck.Persistence.Entities;
 using StudyDeck.ViewModel;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
+using StudyDeck.Persistence.Import;
+using StudyDeck.Persistence.TextJSON;
 
 namespace StudyDeck.Views;
 
@@ -60,6 +63,7 @@ public partial class DeckDetailsPage : ContentPage
             null,
             "Rename deck",
             "Import flashcards",
+            "Share deck",
             archiveOption,
             "Delete deck");
 
@@ -70,6 +74,10 @@ public partial class DeckDetailsPage : ContentPage
         else if (selectedOption == "Import flashcards")
         {
             await OpenImportPageAsync();
+        }
+        else if (selectedOption == "Share deck")
+        {
+            await ShareDeckAsync();
         }
         else if (selectedOption == archiveOption)
         {
@@ -100,6 +108,62 @@ public partial class DeckDetailsPage : ContentPage
             _viewModel.RenameDeck(name);
 
         await HandleOperationResultAsync(result);
+    }
+
+    private async Task ShareDeckAsync()
+    {
+        if (_isNavigating || _isDeleting)
+            return;
+
+        DeckImportData? data = _viewModel.GetExportData();
+
+        if (data?.Cards is not { Count: > 0 })
+        {
+            await DisplayAlertAsync(
+                "Cannot share deck",
+                "The deck must contain at least one flashcard.",
+                "OK");
+
+            return;
+        }
+
+        _isNavigating = true;
+
+        try
+        {
+            string json = JsonDeckExportWriter.Write(data);
+
+            string directory = Path.Combine(
+                FileSystem.CacheDirectory,
+                "shared-decks");
+
+            Directory.CreateDirectory(directory);
+
+            string filePath = Path.Combine(
+                directory,
+                $"studydeck-{Guid.NewGuid():N}.json");
+
+            await File.WriteAllTextAsync(filePath, json);
+
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = "Share deck",
+                File = new ShareFile(filePath, "application/json")
+            });
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine(exception);
+
+            await DisplayAlertAsync(
+                "Share failed",
+                "The deck could not be shared.",
+                "OK");
+        }
+        finally
+        {
+            _isNavigating = false;
+        }
     }
 
     private async Task DeleteDeckAsync()
