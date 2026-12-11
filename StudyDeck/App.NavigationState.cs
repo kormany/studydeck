@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Microsoft.Maui.Dispatching;
 using StudyDeck.Model;
 using StudyDeck.Persistence;
@@ -26,6 +26,7 @@ public partial class App
 
         if (_navigationPage is not null)
         {
+            _navigationPage.IsEnabled = false;
             _navigationPage.Popped += OnNavigationChanged;
             _navigationPage.PoppedToRoot += OnNavigationChanged;
         }
@@ -56,8 +57,21 @@ public partial class App
         {
             _isRestoring = false;
 
+            if (_navigationPage is not null)
+                _navigationPage.IsEnabled = true;
+
             RefreshVisiblePage();
             SaveNavigationState();
+        }
+
+        if (_model?.WasPracticeSessionDiscarded == true &&
+            _navigationPage?.CurrentPage is Page page)
+        {
+            await page.DisplayAlertAsync(
+                "Practice recovery",
+                "The unfinished practice session could not be restored. " +
+                "Your decks, flashcards and saved review schedules are still available.",
+                "OK");
         }
     }
 
@@ -160,6 +174,7 @@ public partial class App
         try
         {
             _persistence.SaveNavigationStack(pages);
+            _model?.ClearPendingResults();
         }
         catch (Exception exception) when (
             exception is IOException or
@@ -186,18 +201,20 @@ public partial class App
                 DeckId = viewModel.DeckId
             },
 
-            CardEditorViewModel viewModel => new NavigatedPage
+            CardEditorViewModel viewModel when !viewModel.IsSaved => new NavigatedPage
             {
                 PageName = nameof(CardEditorPage),
+                DataVersion = _model?.DataVersion ?? Guid.Empty,
                 DeckId = viewModel.DeckId,
                 CardId = viewModel.CardId,
                 Question = viewModel.Question,
                 Answer = viewModel.Answer
             },
 
-            ImportViewModel viewModel => new NavigatedPage
+            ImportViewModel viewModel when !viewModel.IsImported => new NavigatedPage
             {
                 PageName = nameof(ImportPage),
+                DataVersion = _model?.DataVersion ?? Guid.Empty,
                 DeckId = viewModel.DeckId,
                 JsonContent = viewModel.JsonContent,
                 HasPreview = viewModel.HasPreview
@@ -209,6 +226,15 @@ public partial class App
                 {
                     PageName = nameof(PracticePage),
                     SessionId = session.Id
+                },
+
+            PracticeViewModel when
+                _model?.PendingResultsSession is PracticeSession pendingSession &&
+                IsValidResultsSession(pendingSession)
+                => new NavigatedPage
+                {
+                    PageName = nameof(ResultsPage),
+                    ResultsSession = pendingSession
                 },
 
             ResultsViewModel viewModel => new NavigatedPage
@@ -276,6 +302,9 @@ public partial class App
                     : null;
 
             case nameof(CardEditorPage):
+                if (state.DataVersion != model.DataVersion)
+                    return null;
+
                 return state.DeckId is Guid editorDeckId
                     ? CreateCardEditorPage(
                         model,
@@ -286,6 +315,17 @@ public partial class App
                     : null;
 
             case nameof(ImportPage):
+                if (state.DataVersion != model.DataVersion)
+                {
+                    if (state.DeckId is null &&
+                        _navigationPage?.CurrentPage.BindingContext is DecksViewModel decksViewModel)
+                    {
+                        decksViewModel.ShowArchived = false;
+                    }
+
+                    return null;
+                }
+
                 return CreateImportPage(
                     model,
                     state.DeckId,
@@ -293,10 +333,20 @@ public partial class App
                     state.HasPreview);
 
             case nameof(PracticePage):
-                return model.ActivePracticeSession is { } activeSession &&
-                       activeSession.Id == state.SessionId
-                    ? CreatePracticePage(model)
-                    : null;
+                if (model.ActivePracticeSession is { } activeSession &&
+                    activeSession.Id == state.SessionId)
+                {
+                    return CreatePracticePage(model);
+                }
+
+                if (model.PendingResultsSession is { } pendingSession &&
+                    pendingSession.Id == state.SessionId &&
+                    IsValidResultsSession(pendingSession))
+                {
+                    return CreateResultsPage(pendingSession);
+                }
+
+                return null;
 
             case nameof(ResultsPage):
                 return state.ResultsSession is { } resultsSession &&

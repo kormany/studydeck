@@ -1,4 +1,4 @@
-﻿using StudyDeck.Model;
+using StudyDeck.Model;
 using StudyDeck.Model.Import;
 using StudyDeck.Persistence.Import;
 
@@ -18,6 +18,8 @@ public class ImportViewModel : BindingSource
     private bool _isImported;
 
     public Guid? DeckId { get; }
+
+    public bool IsImported => _isImported;
 
     public string Title => DeckId.HasValue
         ? "Import flashcards"

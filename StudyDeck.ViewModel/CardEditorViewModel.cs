@@ -1,4 +1,4 @@
-﻿using StudyDeck.Model;
+using StudyDeck.Model;
 using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.ViewModel;
@@ -18,6 +18,8 @@ public class CardEditorViewModel : BindingSource
     public string DeckName { get; }
 
     public bool IsEditing => CardId.HasValue;
+
+    public bool IsSaved => _isSaved;
 
     public bool Exists { get; }
 

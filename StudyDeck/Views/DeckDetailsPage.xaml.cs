@@ -91,9 +91,14 @@ public partial class DeckDetailsPage : ContentPage
     private async void OnCardOptionsClicked(
         object? sender, EventArgs e)
     {
-        if (!_viewModel.Exists ||
-            sender is not Button button ||
-            button.CommandParameter is not Guid cardId)
+        object? parameter = sender switch
+        {
+            Button button => button.CommandParameter,
+            ImageButton imageButton => imageButton.CommandParameter,
+            _ => null
+        };
+
+        if (!_viewModel.Exists || parameter is not Guid cardId)
         {
             return;
         }
@@ -326,9 +331,15 @@ public partial class DeckDetailsPage : ContentPage
 
             DeleteOldSharedFiles(directory);
 
-            string filePath = Path.Combine(
+            string exportDirectory = Path.Combine(
                 directory,
-                $"studydeck-{Guid.NewGuid():N}.json");
+                $"export-{Guid.NewGuid():N}");
+
+            Directory.CreateDirectory(exportDirectory);
+
+            string filePath = Path.Combine(
+                exportDirectory,
+                GetExportFileName(data.Name));
 
             await File.WriteAllTextAsync(filePath, json);
 
@@ -349,6 +360,36 @@ public partial class DeckDetailsPage : ContentPage
         }
     }
 
+    private static string GetExportFileName(string? deckName)
+    {
+        const string invalidCharacters = "<>:\"/\\|?*";
+        char[] invalidFileNameChars = Path.GetInvalidFileNameChars();
+
+        string name = string.Concat((deckName ?? string.Empty)
+            .Select(character => char.IsControl(character) ||
+                invalidCharacters.Contains(character) ||
+                invalidFileNameChars.Contains(character)
+                    ? '_'
+                    : character))
+            .Trim(' ', '.');
+
+        const int maxNameLength = 60;
+
+        if (name.Length > maxNameLength)
+        {
+            int length = char.IsHighSurrogate(name[maxNameLength - 1])
+                ? maxNameLength - 1
+                : maxNameLength;
+
+            name = name[..length].TrimEnd(' ', '.');
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+            name = "deck";
+
+        return $"studydeck-{name}.json";
+    }
+
     private static void DeleteOldSharedFiles(string directory)
     {
         try
@@ -360,6 +401,18 @@ public partial class DeckDetailsPage : ContentPage
             {
                 if (File.GetLastWriteTimeUtc(file) < cutoff)
                     File.Delete(file);
+            }
+
+            foreach (string exportDirectory in
+                Directory.EnumerateDirectories(directory, "export-*"))
+            {
+                string name = Path.GetFileName(exportDirectory);
+
+                if (Guid.TryParseExact(name[7..], "N", out _) &&
+                    Directory.GetLastWriteTimeUtc(exportDirectory) < cutoff)
+                {
+                    Directory.Delete(exportDirectory, recursive: true);
+                }
             }
         }
         catch (Exception exception) when (

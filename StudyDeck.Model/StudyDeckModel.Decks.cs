@@ -1,4 +1,4 @@
-﻿using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Model;
 
@@ -48,14 +48,26 @@ public partial class StudyDeckModel
         string previousName = deck.Name;
         DateTime previousUpdatedAt = deck.UpdatedAt;
 
+        PracticeSession? session = _activePracticeSession?.DeckId == deckId
+            ? _activePracticeSession
+            : null;
+
+        string previousSessionName = session?.DeckName ?? string.Empty;
+
         deck.Name = name;
         deck.UpdatedAt = DateTime.UtcNow;
+
+        if (session is not null)
+            session.DeckName = name;
 
         if (!TryCommitChange(() =>
         {
             deck.Name = previousName;
             deck.UpdatedAt = previousUpdatedAt;
-        }))
+
+            if (session is not null)
+                session.DeckName = previousSessionName;
+        }, practiceChanged: session is not null))
         {
             return DeckOperationResult.PersistenceFailed;
         }

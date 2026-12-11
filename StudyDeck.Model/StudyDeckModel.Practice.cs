@@ -1,4 +1,4 @@
-﻿using StudyDeck.Model.Practice;
+using StudyDeck.Model.Practice;
 using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Model;
@@ -149,10 +149,13 @@ public partial class StudyDeckModel
         bool isCompleted =
             session.Reviews.Count == session.CardIds.Count;
 
+        PracticeSession? previousPendingResults = PendingResultsSession;
+
         if (isCompleted)
         {
             session.IsEnded = true;
             _activePracticeSession = null;
+            PendingResultsSession = session;
         }
 
         if (!TryCommitChange(() =>
@@ -166,6 +169,7 @@ public partial class StudyDeckModel
             session.IsEnded = false;
 
             _activePracticeSession = session;
+            PendingResultsSession = previousPendingResults;
         },
         decksChanged: true,
         practiceChanged: true))
@@ -189,13 +193,17 @@ public partial class StudyDeckModel
         if (session is null)
             return PracticeOperationResult.NoActiveSession;
 
+        PracticeSession? previousPendingResults = PendingResultsSession;
+
         session.IsEnded = true;
         _activePracticeSession = null;
+        PendingResultsSession = session;
 
         if (!TryCommitChange(() =>
         {
             session.IsEnded = false;
             _activePracticeSession = session;
+            PendingResultsSession = previousPendingResults;
         },
         decksChanged: false,
         practiceChanged: true))

@@ -1,4 +1,4 @@
-﻿using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Persistence;
 
@@ -11,6 +11,8 @@ public class NavigatedPage
     public Guid? CardId { get; set; }
 
     public Guid? SessionId { get; set; }
+
+    public Guid DataVersion { get; set; }
 
     public bool ShowArchived { get; set; }
 

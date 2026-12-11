@@ -1,4 +1,4 @@
-﻿using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Model;
 
@@ -79,7 +79,12 @@ public partial class StudyDeckModel
             return result;
 
         if (card.Question == question && card.Answer == answer)
-            return CardOperationResult.Success;
+        {
+            // Record the successful save without resetting the review schedule.
+            return TryCommitChange(() => { }, decksChanged: false)
+                ? CardOperationResult.Success
+                : CardOperationResult.PersistenceFailed;
+        }
 
         string previousQuestion = card.Question;
         string previousAnswer = card.Answer;

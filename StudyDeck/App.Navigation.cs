@@ -1,4 +1,4 @@
-﻿using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.ApplicationModel;
 using StudyDeck.Model;
 using StudyDeck.Persistence.Entities;
 using StudyDeck.Persistence.TextJSON;
@@ -9,6 +9,7 @@ namespace StudyDeck;
 
 public partial class App
 {
+    private readonly SemaphoreSlim _navigationGate = new(1, 1);
     private bool _isNavigating;
 
     public Task OpenDecksAsync()
@@ -59,7 +60,7 @@ public partial class App
             }
 
             await navigation.PopAsync();
-        });
+        }, waitForTurn: true);
     }
 
     public Task OpenPracticeAsync()
@@ -81,7 +82,7 @@ public partial class App
                 practicePage);
 
             await navigation.PopAsync();
-        });
+        }, waitForTurn: true);
     }
 
     public Task OpenSettingsAsync()
@@ -95,7 +96,7 @@ public partial class App
         {
             if (navigation.Navigation.NavigationStack.Count > 1)
                 await navigation.PopAsync();
-        });
+        }, waitForTurn: true);
     }
 
     private Task OpenPageAsync(
@@ -114,27 +115,45 @@ public partial class App
     }
 
     private async Task NavigateAsync(
-        Func<NavigationPage, Task> navigate)
+        Func<NavigationPage, Task> navigate,
+        bool waitForTurn = false)
     {
-        if (_navigationPage is null ||
-            _isNavigating ||
-            _isRestoring)
-        {
+        if (_navigationPage is not NavigationPage navigation || _isRestoring)
             return;
-        }
 
-        _isNavigating = true;
+        Page sourcePage = navigation.CurrentPage;
+
+        if (waitForTurn)
+            await _navigationGate.WaitAsync();
+        else if (!await _navigationGate.WaitAsync(0))
+            return;
 
         try
         {
-            await navigate(_navigationPage);
+            if (_isRestoring ||
+                !ReferenceEquals(navigation, _navigationPage) ||
+                !ReferenceEquals(sourcePage, navigation.CurrentPage))
+            {
+                return;
+            }
+
+            _isNavigating = true;
+
+            try
+            {
+                await navigate(navigation);
+            }
+            finally
+            {
+                _isNavigating = false;
+
+                SaveNavigationState();
+                RefreshVisiblePage();
+            }
         }
         finally
         {
-            _isNavigating = false;
-
-            SaveNavigationState();
-            RefreshVisiblePage();
+            _navigationGate.Release();
         }
     }
 
