@@ -41,11 +41,23 @@
                    FontSize="24"
                    FontFamily="OpenSansSemibold" />
 
-            <Label Text="Archived"
-                   IsVisible="{Binding IsArchived}"
-                   FontFamily="OpenSansSemibold"
-                   TextColor="{AppThemeBinding Light={StaticResource WarningLight},
-                                               Dark={StaticResource WarningDark}}" />
+            <Border IsVisible="{Binding IsArchived}"
+                    HorizontalOptions="Start"
+                    BackgroundColor="{AppThemeBinding Light=#FEF3C7, Dark=#422006}"
+                    StrokeThickness="0"
+                    Padding="12,6">
+
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="8" />
+                </Border.StrokeShape>
+
+                <Label Text="Archived"
+                       FontSize="14"
+                       FontFamily="OpenSansSemibold"
+                       TextColor="{AppThemeBinding Light={StaticResource WarningLight},
+                                                   Dark={StaticResource WarningDark}}" />
+
+            </Border>
 
             <Border Style="{StaticResource CardBorder}">
 

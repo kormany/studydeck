@@ -21,11 +21,6 @@ public partial class DecksPage : ContentPage
         _navigation = navigation;
 
         BindingContext = viewModel;
-
-        SynchronizePickers();
-
-        ArchivePicker.SelectedIndexChanged += OnArchiveChanged;
-        SortPicker.SelectedIndexChanged += OnSortChanged;
     }
 
     protected override void OnAppearing()
@@ -33,7 +28,6 @@ public partial class DecksPage : ContentPage
         base.OnAppearing();
 
         _viewModel.Activate();
-        SynchronizePickers();
     }
 
     protected override void OnDisappearing()
@@ -82,20 +76,60 @@ public partial class DecksPage : ContentPage
         }
     }
 
-    private void OnArchiveChanged(object? sender, EventArgs e)
+    private async void OnArchiveClicked(object? sender, EventArgs e)
     {
-        if (ArchivePicker.SelectedIndex >= 0)
-            _viewModel.ShowArchived =
-                ArchivePicker.SelectedIndex == 1;
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+
+        try
+        {
+            string? option = await DisplayActionSheetAsync(
+                "Filter decks",
+                "Cancel",
+                null,
+                "Active",
+                "Archived");
+
+            if (option is "Active" or "Archived")
+                _viewModel.ShowArchived = option == "Archived";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
-    private void OnSortChanged(object? sender, EventArgs e)
+    private async void OnSortClicked(object? sender, EventArgs e)
     {
-        DeckSortOrder sortOrder =
-            (DeckSortOrder)SortPicker.SelectedIndex;
+        if (_isBusy)
+            return;
 
-        if (Enum.IsDefined(sortOrder))
-            _viewModel.SortOrder = sortOrder;
+        _isBusy = true;
+
+        try
+        {
+            string? option = await DisplayActionSheetAsync(
+                "Sort by",
+                "Cancel",
+                null,
+                "Name (A–Z)",
+                "Name (Z–A)",
+                "Recently updated");
+
+            _viewModel.SortOrder = option switch
+            {
+                "Name (A–Z)" => DeckSortOrder.NameAscending,
+                "Name (Z–A)" => DeckSortOrder.NameDescending,
+                "Recently updated" => DeckSortOrder.RecentlyUpdated,
+                _ => _viewModel.SortOrder
+            };
+        }
+        finally
+        {
+            _isBusy = false;
+        }
     }
 
     private async void OnDeckSelected(
@@ -138,23 +172,11 @@ public partial class DecksPage : ContentPage
         DeckOperationResult result = _viewModel.AddDeck(name);
 
         if (result == DeckOperationResult.Success)
-        {
-            SynchronizePickers();
             return;
-        }
 
         await DisplayAlertAsync(
             "Unable to create deck",
             OperationMessages.GetMessage(result),
             "OK");
-    }
-
-    private void SynchronizePickers()
-    {
-        ArchivePicker.SelectedIndex =
-            _viewModel.ShowArchived ? 1 : 0;
-
-        SortPicker.SelectedIndex =
-            (int)_viewModel.SortOrder;
     }
 }

@@ -10,62 +10,79 @@
     Title="Decks"
     NavigationPage.HasNavigationBar="False">
 
+    <ContentPage.Resources>
+
+        <Style x:Key="DeckHeaderIconButton" TargetType="ImageButton">
+            <Setter Property="WidthRequest" Value="48" />
+            <Setter Property="HeightRequest" Value="48" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Aspect" Value="AspectFit" />
+            <Setter Property="BackgroundColor"
+                    Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+            <Setter Property="BorderColor"
+                    Value="{AppThemeBinding Light={StaticResource BorderLight}, Dark={StaticResource BorderDark}}" />
+            <Setter Property="BorderWidth" Value="1" />
+        </Style>
+
+        <Style x:Key="DeckFilterButton"
+               TargetType="Button"
+               BasedOn="{StaticResource BaseButton}">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="TextColor"
+                    Value="{AppThemeBinding Light={StaticResource PrimaryTextLight}, Dark={StaticResource PrimaryTextDark}}" />
+            <Setter Property="ImageSource"
+                    Value="{AppThemeBinding Light=ic_chevron_down_light.png, Dark=ic_chevron_down_dark.png}" />
+            <Setter Property="ContentLayout" Value="Right,4" />
+        </Style>
+
+    </ContentPage.Resources>
+
     <Grid Style="{StaticResource PageLayout}"
           RowDefinitions="Auto,Auto,*">
 
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="48,*,48">
 
-            <Button Text="‹"
-                    Style="{StaticResource HeaderButton}"
-                    SemanticProperties.Description="Go back"
-                    Clicked="OnBackClicked" />
+            <ImageButton Style="{StaticResource DeckHeaderIconButton}"
+                         Source="{AppThemeBinding Light=ic_back_light.png, Dark=ic_back_dark.png}"
+                         SemanticProperties.Description="Go back"
+                         Clicked="OnBackClicked" />
 
             <Label Grid.Column="1"
                    Text="Decks"
                    Style="{StaticResource PageTitle}" />
 
-            <Button Grid.Column="2"
-                    Text="+"
-                    Style="{StaticResource HeaderPrimaryButton}"
-                    SemanticProperties.Description="Add deck"
-                    Clicked="OnAddDeckClicked" />
+            <ImageButton Grid.Column="2"
+                         Style="{StaticResource DeckHeaderIconButton}"
+                         Source="ic_add_white.png"
+                         BackgroundColor="{StaticResource Primary}"
+                         BorderWidth="0"
+                         SemanticProperties.Description="Add deck"
+                         Clicked="OnAddDeckClicked" />
 
         </Grid>
 
         <Grid Grid.Row="1"
-              ColumnDefinitions="2*,3*"
+              ColumnDefinitions="Auto,*"
               ColumnSpacing="12">
 
-            <Border Style="{StaticResource InputBorder}">
+            <Button Text="{Binding ArchiveFilterText}"
+                    Style="{StaticResource DeckFilterButton}"
+                    HorizontalOptions="Start"
+                    SemanticProperties.Hint="Choose which decks to display"
+                    Clicked="OnArchiveClicked" />
 
-                <Picker x:Name="ArchivePicker"
-                        Title="Filter">
-
-                    <Picker.Items>
-                        <x:String>Active</x:String>
-                        <x:String>Archived</x:String>
-                    </Picker.Items>
-
-                </Picker>
-
-            </Border>
-
-            <Border Grid.Column="1"
-                    Style="{StaticResource InputBorder}">
-
-                <Picker x:Name="SortPicker"
-                        Title="Sort by">
-
-                    <Picker.Items>
-                        <x:String>Name (A–Z)</x:String>
-                        <x:String>Name (Z–A)</x:String>
-                        <x:String>Recently updated</x:String>
-                    </Picker.Items>
-
-                </Picker>
-
-            </Border>
+            <Button Grid.Column="1"
+                    Text="{Binding SortOrderText}"
+                    Style="{StaticResource DeckFilterButton}"
+                    HorizontalOptions="End"
+                    SemanticProperties.Hint="Choose the deck sorting order"
+                    Clicked="OnSortClicked" />
 
         </Grid>
 
@@ -121,8 +138,13 @@
 
                             </VerticalStackLayout>
 
-                            <Label Grid.Column="1"
-                                   Style="{StaticResource ChevronLabel}" />
+                            <Image Grid.Column="1"
+                                   Source="{AppThemeBinding Light=ic_chevron_right_light.png, Dark=ic_chevron_right_dark.png}"
+                                   WidthRequest="24"
+                                   HeightRequest="24"
+                                   VerticalOptions="Center"
+                                   InputTransparent="True"
+                                   AutomationProperties.IsInAccessibleTree="False" />
 
                         </Grid>
 

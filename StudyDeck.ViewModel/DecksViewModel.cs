@@ -1,4 +1,5 @@
-﻿using StudyDeck.Model;
+using System.Collections.ObjectModel;
+using StudyDeck.Model;
 using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.ViewModel;
@@ -11,7 +12,16 @@ public class DecksViewModel : BindingSource
     private DeckSortOrder _sortOrder;
     private bool _isActive;
 
-    public IReadOnlyList<Deck> Decks { get; private set; } = [];
+    public ObservableCollection<Deck> Decks { get; } = [];
+
+    public string ArchiveFilterText => ShowArchived ? "Archived" : "Active";
+
+    public string SortOrderText => SortOrder switch
+    {
+        DeckSortOrder.NameDescending => "Name (Z–A)",
+        DeckSortOrder.RecentlyUpdated => "Recently updated",
+        _ => "Name (A–Z)"
+    };
 
     public bool ShowArchived
     {
@@ -19,7 +29,10 @@ public class DecksViewModel : BindingSource
         set
         {
             if (SetProperty(ref _showArchived, value))
+            {
+                OnPropertyChanged(nameof(ArchiveFilterText));
                 Refresh();
+            }
         }
     }
 
@@ -29,7 +42,10 @@ public class DecksViewModel : BindingSource
         set
         {
             if (SetProperty(ref _sortOrder, value))
+            {
+                OnPropertyChanged(nameof(SortOrderText));
                 Refresh();
+            }
         }
     }
 
@@ -77,7 +93,7 @@ public class DecksViewModel : BindingSource
         StringComparer nameComparer =
             StringComparer.CurrentCultureIgnoreCase;
 
-        Decks = SortOrder switch
+        List<Deck> sortedDecks = SortOrder switch
         {
             DeckSortOrder.NameDescending => decks
                 .OrderByDescending(deck => deck.Name, nameComparer)
@@ -93,7 +109,10 @@ public class DecksViewModel : BindingSource
                 .ToList()
         };
 
-        OnPropertyChanged(nameof(Decks));
+        Decks.Clear();
+
+        foreach (Deck deck in sortedDecks)
+            Decks.Add(deck);
     }
 
     private void OnDecksChanged(object? sender, EventArgs e)
