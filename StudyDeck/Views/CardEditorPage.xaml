@@ -15,10 +15,10 @@
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="48,*,48">
 
-            <Button Text="‹"
-                    Style="{StaticResource HeaderButton}"
-                    SemanticProperties.Description="Go back"
-                    Clicked="OnBackClicked" />
+            <ImageButton Source="{AppThemeBinding Light=ic_back_light.png, Dark=ic_back_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         SemanticProperties.Description="Go back"
+                         Clicked="OnBackClicked" />
 
             <Label Grid.Column="1"
                    Text="{Binding Title}"

@@ -15,10 +15,10 @@
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="48,*,48">
 
-            <Button Text="‹"
-                    Style="{StaticResource HeaderButton}"
-                    SemanticProperties.Description="Go back"
-                    Clicked="OnBackClicked" />
+            <ImageButton Source="{AppThemeBinding Light=ic_back_light.png, Dark=ic_back_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         SemanticProperties.Description="Go back"
+                         Clicked="OnBackClicked" />
 
             <Label Grid.Column="1"
                    Text="Settings"
@@ -45,7 +45,9 @@
                                    VerticalOptions="Center" />
 
                             <Button Grid.Column="1"
-                                    Text="{Binding SelectedTheme, StringFormat='{0} ▾'}"
+                                    Text="{Binding SelectedTheme}"
+                                    ImageSource="{AppThemeBinding Light=ic_chevron_down_light.png, Dark=ic_chevron_down_dark.png}"
+                                    ContentLayout="Right,4"
                                     Style="{StaticResource BaseButton}"
                                     FontFamily="OpenSansRegular"
                                     FontAttributes="None"
@@ -91,8 +93,17 @@
 
                             <BoxView Style="{StaticResource Divider}" />
 
-                            <Button Text="GitHub repository ↗"
-                                    Style="{StaticResource SecondaryButton}"
+                            <Button Text="GitHub repository"
+                                    ImageSource="{AppThemeBinding Light=ic_external_link_light.png, Dark=ic_external_link_dark.png}"
+                                    ContentLayout="Right,6"
+                                    Style="{StaticResource BaseButton}"
+                                    FontFamily="OpenSansRegular"
+                                    BackgroundColor="Transparent"
+                                    BorderWidth="0"
+                                    Padding="0"
+                                    HorizontalOptions="Start"
+                                    TextColor="{AppThemeBinding Light={StaticResource PrimaryTextLight},
+                                                                Dark={StaticResource PrimaryTextDark}}"
                                     Clicked="OnGitHubClicked" />
 
                         </VerticalStackLayout>

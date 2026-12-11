@@ -12,19 +12,6 @@
 
     <ContentPage.Resources>
 
-        <Style x:Key="DeckHeaderIconButton" TargetType="ImageButton">
-            <Setter Property="WidthRequest" Value="48" />
-            <Setter Property="HeightRequest" Value="48" />
-            <Setter Property="Padding" Value="12" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Aspect" Value="AspectFit" />
-            <Setter Property="BackgroundColor"
-                    Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
-            <Setter Property="BorderColor"
-                    Value="{AppThemeBinding Light={StaticResource BorderLight}, Dark={StaticResource BorderDark}}" />
-            <Setter Property="BorderWidth" Value="1" />
-        </Style>
-
         <Style x:Key="DeckFilterButton"
                TargetType="Button"
                BasedOn="{StaticResource BaseButton}">
@@ -48,7 +35,7 @@
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="48,*,48">
 
-            <ImageButton Style="{StaticResource DeckHeaderIconButton}"
+            <ImageButton Style="{StaticResource HeaderIconButton}"
                          Source="{AppThemeBinding Light=ic_back_light.png, Dark=ic_back_dark.png}"
                          SemanticProperties.Description="Go back"
                          Clicked="OnBackClicked" />
@@ -58,10 +45,8 @@
                    Style="{StaticResource PageTitle}" />
 
             <ImageButton Grid.Column="2"
-                         Style="{StaticResource DeckHeaderIconButton}"
+                         Style="{StaticResource HeaderPrimaryIconButton}"
                          Source="ic_add_white.png"
-                         BackgroundColor="{StaticResource Primary}"
-                         BorderWidth="0"
                          SemanticProperties.Description="Add deck"
                          Clicked="OnAddDeckClicked" />
 

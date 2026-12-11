@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -17,7 +17,7 @@
     <Color x:Key="SurfaceLight">#FFFFFF</Color>
     <Color x:Key="BorderLight">#CBD5E1</Color>
     <Color x:Key="TextLight">#0F172A</Color>
-    <Color x:Key="SecondaryTextLight">#64748B</Color>
+    <Color x:Key="SecondaryTextLight">#334155</Color>
     <Color x:Key="DisabledBackgroundLight">#E2E8F0</Color>
 
     <!-- Dark theme -->
@@ -26,7 +26,7 @@
     <Color x:Key="SurfaceDark">#1E293B</Color>
     <Color x:Key="BorderDark">#475569</Color>
     <Color x:Key="TextDark">#F8FAFC</Color>
-    <Color x:Key="SecondaryTextDark">#94A3B8</Color>
+    <Color x:Key="SecondaryTextDark">#CBD5E1</Color>
     <Color x:Key="DisabledBackgroundDark">#334155</Color>
 
     <!-- Status and rating colors -->

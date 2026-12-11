@@ -16,21 +16,21 @@
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="48,*,48">
 
-            <Button Text="‹"
-                    Style="{StaticResource HeaderButton}"
-                    SemanticProperties.Description="Go back"
-                    Clicked="OnBackClicked" />
+            <ImageButton Source="{AppThemeBinding Light=ic_back_light.png, Dark=ic_back_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         SemanticProperties.Description="Go back"
+                         Clicked="OnBackClicked" />
 
             <Label Grid.Column="1"
                    Text="Deck details"
                    Style="{StaticResource PageTitle}" />
 
-            <Button Grid.Column="2"
-                    Text="⋮"
-                    Style="{StaticResource HeaderButton}"
-                    IsEnabled="{Binding Exists}"
-                    SemanticProperties.Description="Deck options"
-                    Clicked="OnOptionsClicked" />
+            <ImageButton Grid.Column="2"
+                         Source="{AppThemeBinding Light=ic_more_light.png, Dark=ic_more_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         IsEnabled="{Binding Exists}"
+                         SemanticProperties.Description="Deck options"
+                         Clicked="OnOptionsClicked" />
 
         </Grid>
 
@@ -52,7 +52,7 @@
                 </Border.StrokeShape>
 
                 <Label Text="Archived"
-                       FontSize="14"
+                       FontSize="16"
                        FontFamily="OpenSansSemibold"
                        TextColor="{AppThemeBinding Light={StaticResource WarningLight},
                                                    Dark={StaticResource WarningDark}}" />
@@ -127,12 +127,12 @@
                    Style="{StaticResource SectionTitle}"
                    VerticalOptions="Center" />
 
-            <Button Grid.Column="1"
-                    Text="+"
-                    Style="{StaticResource HeaderPrimaryButton}"
-                    IsEnabled="{Binding Exists}"
-                    SemanticProperties.Description="Add flashcard"
-                    Clicked="OnAddCardClicked" />
+            <ImageButton Grid.Column="1"
+                         Source="ic_add_white.png"
+                         Style="{StaticResource HeaderPrimaryIconButton}"
+                         IsEnabled="{Binding Exists}"
+                         SemanticProperties.Description="Add flashcard"
+                         Clicked="OnAddCardClicked" />
 
         </Grid>
 
@@ -190,13 +190,13 @@
 
                             </VerticalStackLayout>
 
-                            <Button Grid.Column="1"
-                                    Text="⋮"
-                                    Style="{StaticResource HeaderButton}"
-                                    VerticalOptions="Center"
-                                    SemanticProperties.Description="Flashcard options"
-                                    CommandParameter="{Binding Id}"
-                                    Clicked="OnCardOptionsClicked" />
+                            <ImageButton Grid.Column="1"
+                                         Source="{AppThemeBinding Light=ic_more_light.png, Dark=ic_more_dark.png}"
+                                         Style="{StaticResource HeaderIconButton}"
+                                         VerticalOptions="Center"
+                                         SemanticProperties.Description="Flashcard options"
+                                         CommandParameter="{Binding Id}"
+                                         Clicked="OnCardOptionsClicked" />
 
                         </Grid>
 

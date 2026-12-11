@@ -18,10 +18,10 @@
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="48,*,48">
 
-            <Button Text="×"
-                    Style="{StaticResource HeaderButton}"
-                    SemanticProperties.Description="Practice options"
-                    Clicked="OnCloseClicked" />
+            <ImageButton Source="{AppThemeBinding Light=ic_pause_light.png, Dark=ic_pause_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         SemanticProperties.Description="Practice options"
+                         Clicked="OnCloseClicked" />
 
             <Label Grid.Column="1"
                    Text="Practice"

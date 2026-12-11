@@ -17,14 +17,30 @@
         <Grid Style="{StaticResource PageHeader}"
               ColumnDefinitions="*,48">
 
-            <Label Text="StudyDeck"
-                   Style="{StaticResource HomeTitle}" />
+            <Grid ColumnDefinitions="40,*"
+                  ColumnSpacing="8"
+                  VerticalOptions="Center">
 
-            <Button Grid.Column="1"
-                    Text="⚙"
-                    Style="{StaticResource HeaderButton}"
-                    SemanticProperties.Description="Settings"
-                    Clicked="OnSettingsClicked" />
+                <Image Source="{AppThemeBinding Light=studydeck_mark_light.png,
+                                                Dark=studydeck_mark_dark.png}"
+                       WidthRequest="40"
+                       HeightRequest="40"
+                       Aspect="AspectFit"
+                       VerticalOptions="Center"
+                       InputTransparent="True"
+                       AutomationProperties.IsInAccessibleTree="False" />
+
+                <Label Grid.Column="1"
+                       Text="StudyDeck"
+                       Style="{StaticResource HomeTitle}" />
+
+            </Grid>
+
+            <ImageButton Grid.Column="1"
+                         Source="{AppThemeBinding Light=ic_settings_light.png, Dark=ic_settings_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         SemanticProperties.Description="Settings"
+                         Clicked="OnSettingsClicked" />
 
         </Grid>
 
@@ -157,8 +173,13 @@
 
                                         </VerticalStackLayout>
 
-                                        <Label Grid.Column="1"
-                                               Style="{StaticResource ChevronLabel}" />
+                                        <Image Grid.Column="1"
+                                               Source="{AppThemeBinding Light=ic_chevron_right_light.png, Dark=ic_chevron_right_dark.png}"
+                                               WidthRequest="24"
+                                               HeightRequest="24"
+                                               VerticalOptions="Center"
+                                               InputTransparent="True"
+                                               AutomationProperties.IsInAccessibleTree="False" />
 
                                     </Grid>
 
@@ -210,8 +231,13 @@
 
                                         </VerticalStackLayout>
 
-                                        <Label Grid.Column="1"
-                                               Style="{StaticResource ChevronLabel}" />
+                                        <Image Grid.Column="1"
+                                               Source="{AppThemeBinding Light=ic_chevron_right_light.png, Dark=ic_chevron_right_dark.png}"
+                                               WidthRequest="24"
+                                               HeightRequest="24"
+                                               VerticalOptions="Center"
+                                               InputTransparent="True"
+                                               AutomationProperties.IsInAccessibleTree="False" />
 
                                     </Grid>
 
