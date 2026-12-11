@@ -10,13 +10,11 @@ public class PracticeSession
 
     public PracticeMode Mode { get; set; }
 
-    public DateTime StartedAt { get; set; } = DateTime.UtcNow;
+    public List<Guid> CardIds { get; set; } = [];
 
-    public DateTime? EndedAt { get; set; }
-
-    public List<Guid> CardIds { get; set; } = new();
-
-    public List<CardReview> Reviews { get; set; } = new();
+    public List<CardReview> Reviews { get; set; } = [];
 
     public bool IsAnswerRevealed { get; set; }
+
+    public bool IsEnded { get; set; }
 }
