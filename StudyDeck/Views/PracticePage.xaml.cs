@@ -20,7 +20,7 @@ public partial class PracticePage : ContentPage
         _viewModel = viewModel;
         _navigation = navigation;
 
-        BindingContext = _viewModel;
+        BindingContext = viewModel;
     }
 
     protected override void OnAppearing()
@@ -41,10 +41,9 @@ public partial class PracticePage : ContentPage
 
     protected override bool OnBackButtonPressed()
     {
-        if (_isShowingOptions || _isNavigating)
-            return true;
-
-        return base.OnBackButtonPressed();
+        return _isShowingOptions ||
+            _isNavigating ||
+            base.OnBackButtonPressed();
     }
 
     private async void OnCloseClicked(object? sender, EventArgs e)
@@ -56,28 +55,21 @@ public partial class PracticePage : ContentPage
 
         try
         {
-            string? selectedOption =
-                await DisplayActionSheetAsync(
-                    "Practice options",
-                    "Cancel",
-                    null,
-                    "Pause practice",
-                    "End practice");
+            string? option = await DisplayActionSheetAsync(
+                "Practice options",
+                "Cancel",
+                "End practice",
+                "Pause practice");
 
-            if (selectedOption == "Pause practice")
+            switch (option)
             {
-                await PausePracticeAsync();
-            }
-            else if (selectedOption == "End practice")
-            {
-                bool confirmed = await DisplayAlertAsync(
-                    "End practice",
-                    "Do you want to end this practice session?",
-                    "End practice",
-                    "Cancel");
+                case "Pause practice":
+                    await NavigateAsync(_navigation.GoBackAsync);
+                    break;
 
-                if (confirmed)
-                    _viewModel.EndPractice();
+                case "End practice":
+                    await ConfirmEndPracticeAsync();
+                    break;
             }
         }
         finally
@@ -86,27 +78,28 @@ public partial class PracticePage : ContentPage
         }
     }
 
-    private async Task PausePracticeAsync()
-    {
-        if (_isNavigating)
-            return;
-
-        _isNavigating = true;
-
-        try
-        {
-            await _navigation.GoBackAsync();
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
-    }
-
     private async void OnPracticeEnded(
         object? sender,
         PracticeSession session)
     {
+        await NavigateAsync(
+            () => _navigation.ShowResultsAsync(session));
+    }
+
+    private async Task ConfirmEndPracticeAsync()
+    {
+        bool confirmed = await DisplayAlertAsync(
+            "End practice",
+            "Do you want to end this practice session?",
+            "End practice",
+            "Cancel");
+
+        if (confirmed)
+            _viewModel.EndPractice();
+    }
+
+    private async Task NavigateAsync(Func<Task> navigate)
+    {
         if (_isNavigating)
             return;
 
@@ -114,7 +107,7 @@ public partial class PracticePage : ContentPage
 
         try
         {
-            await _navigation.ShowResultsAsync(session);
+            await navigate();
         }
         finally
         {

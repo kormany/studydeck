@@ -5,7 +5,6 @@ namespace StudyDeck.ViewModel;
 public interface INavigationSystem
 {
     Task OpenDecksAsync();
-    Task OpenSettingsAsync();
 
     Task OpenDeckDetailsAsync(Guid deckId);
 
@@ -13,9 +12,13 @@ public interface INavigationSystem
 
     Task OpenImportAsync(Guid? deckId = null);
 
+    Task CompleteImportAsync();
+
     Task OpenPracticeAsync();
 
     Task ShowResultsAsync(PracticeSession session);
+
+    Task OpenSettingsAsync();
 
     Task GoBackAsync();
 }

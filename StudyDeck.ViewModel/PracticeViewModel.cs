@@ -61,10 +61,10 @@ public class PracticeViewModel : BindingSource
 
     public double Progress => TotalCount == 0
         ? 0
-        : (double)ReviewedCount / TotalCount;
+        : (double)CurrentCardNumber / TotalCount;
 
     public string ProgressText =>
-        $"{Math.Min(ReviewedCount + 1, TotalCount)} / {TotalCount}";
+        $"{CurrentCardNumber} / {TotalCount}";
 
     public string AgainButtonText =>
         GetRatingButtonText(ReviewRating.Again);
@@ -94,6 +94,9 @@ public class PracticeViewModel : BindingSource
     public DelegateCommand RevealAnswerCommand { get; }
 
     public DelegateCommand RateCommand { get; }
+
+    private int CurrentCardNumber =>
+        Math.Min(ReviewedCount + 1, TotalCount);
 
     public event EventHandler<PracticeSession>? PracticeEnded;
 

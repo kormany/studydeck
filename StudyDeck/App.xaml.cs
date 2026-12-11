@@ -1,65 +1,31 @@
-﻿using StudyDeck.Model;
+﻿using System.Diagnostics;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Storage;
+using StudyDeck.Model;
 using StudyDeck.Persistence;
-using StudyDeck.Persistence.Entities;
 using StudyDeck.Persistence.TextJSON;
 using StudyDeck.ViewModel;
 using StudyDeck.Views;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Storage;
 
 namespace StudyDeck;
 
 public partial class App : Application, INavigationSystem
 {
+    private const string ThemePreferenceKey = "app_theme";
+
+    private IStudyDeckPersistence? _persistence;
     private StudyDeckModel? _model;
     private NavigationPage? _navigationPage;
-    private bool _isNavigating;
-    private IStudyDeckPersistence? _persistence;
 
-    private const string ThemePreferenceKey = "app_theme";
     public App()
     {
         InitializeComponent();
 
-        UserAppTheme = GetAppTheme(
-            Preferences.Default.Get(ThemePreferenceKey, 0));
-    }
-
-    public Task OpenSettingsAsync()
-    {
-        return OpenPageAsync(_ => CreateSettingsPage());
-    }
-
-    private Page CreateSettingsPage()
-    {
-        SettingsViewModel viewModel = new(
-            Preferences.Default.Get(ThemePreferenceKey, 0),
-            AppInfo.Current.VersionString);
-
-        viewModel.ThemeChanged += OnThemeChanged;
-
-        return new SettingsPage(viewModel, this);
-    }
-
-    private void OnThemeChanged(object? sender, int themeIndex)
-    {
-        Preferences.Default.Set(ThemePreferenceKey, themeIndex);
-
-        UserAppTheme = GetAppTheme(themeIndex);
-    }
-
-    private static AppTheme GetAppTheme(int themeIndex)
-    {
-        return themeIndex switch
-        {
-            1 => AppTheme.Light,
-            2 => AppTheme.Dark,
-            _ => AppTheme.Unspecified
-        };
+        UserAppTheme = GetAppTheme(LoadTheme());
     }
 
     protected override Window CreateWindow(
-    IActivationState? activationState)
+        IActivationState? activationState)
     {
         try
         {
@@ -68,7 +34,6 @@ public partial class App : Application, INavigationSystem
                 "studydeck.json");
 
             _persistence = new JsonStudyDeckPersistence(filePath);
-
             _model = new StudyDeckModel(_persistence);
 
             HomeViewModel viewModel = new(_model, this);
@@ -87,129 +52,44 @@ public partial class App : Application, INavigationSystem
             UnauthorizedAccessException or
             InvalidDataException)
         {
+            Debug.WriteLine(exception);
+
             return new Window(CreateLoadingErrorPage());
         }
     }
 
-    public Task OpenDecksAsync()
+    private static ThemeMode LoadTheme()
     {
-        return OpenPageAsync(model =>
-            new DecksPage(
-                new DecksViewModel(model),
-                this));
+        ThemeMode theme = (ThemeMode)Preferences.Default.Get(
+            ThemePreferenceKey,
+            (int)ThemeMode.System);
+
+        return Enum.IsDefined(theme)
+            ? theme
+            : ThemeMode.System;
     }
 
-    public Task OpenDeckDetailsAsync(Guid deckId)
+    private void OnThemeChanged(object? sender, ThemeMode theme)
     {
-        return OpenPageAsync(model =>
-            new DeckDetailsPage(
-                new DeckDetailsViewModel(model, deckId),
-                this));
+        Preferences.Default.Set(ThemePreferenceKey, (int)theme);
+
+        UserAppTheme = GetAppTheme(theme);
     }
 
-    public Task OpenCardEditorAsync(
-        Guid deckId,
-        Guid? cardId = null)
+    private static AppTheme GetAppTheme(ThemeMode theme)
     {
-        return OpenPageAsync(model =>
-            new CardEditorPage(
-                new CardEditorViewModel(model, deckId, cardId),
-                this));
-    }
-
-    public Task OpenImportAsync(Guid? deckId = null)
-    {
-        return OpenPageAsync(model =>
-            new ImportPage(
-                new ImportViewModel(
-                    model,
-                    new JsonDeckImportReader(),
-                    deckId),
-                this));
-    }
-
-    public Task OpenPracticeAsync()
-    {
-        if (_model?.HasActivePractice != true)
-            return Task.CompletedTask;
-
-        return OpenPageAsync(model =>
-            new PracticePage(
-                new PracticeViewModel(model),
-                this));
-    }
-
-    public Task ShowResultsAsync(PracticeSession session)
-    {
-        return NavigateAsync(async navigation =>
+        return theme switch
         {
-            if (navigation.CurrentPage is not PracticePage practicePage)
-                return;
-
-            ResultsPage resultsPage = new(
-                new ResultsViewModel(session),
-                this);
-
-            navigation.Navigation.InsertPageBefore(
-                resultsPage,
-                practicePage);
-
-            await navigation.PopAsync();
-        });
+            ThemeMode.Light => AppTheme.Light,
+            ThemeMode.Dark => AppTheme.Dark,
+            _ => AppTheme.Unspecified
+        };
     }
 
-    public Task GoBackAsync()
+    private static Page CreateLoadingErrorPage()
     {
-        return NavigateAsync(async navigation =>
+        ContentPage page = new()
         {
-            if (navigation.Navigation.NavigationStack.Count > 1)
-                await navigation.PopAsync();
-        });
-    }
-
-    private Task OpenPageAsync(
-        Func<StudyDeckModel, Page> createPage)
-    {
-        if (_model is null)
-            return Task.CompletedTask;
-
-        StudyDeckModel model = _model;
-
-        return NavigateAsync(navigation =>
-            navigation.PushAsync(createPage(model)));
-    }
-
-    private async Task NavigateAsync(
-    Func<NavigationPage, Task> navigate)
-    {
-        if (_navigationPage is null ||
-            _isNavigating ||
-            _isRestoring)
-        {
-            return;
-        }
-
-        _isNavigating = true;
-
-        try
-        {
-            await navigate(_navigationPage);
-        }
-        finally
-        {
-            _isNavigating = false;
-            SaveNavigationState();
-        }
-    }
-
-    private Page CreateLoadingErrorPage()
-    {
-        return new ContentPage
-        {
-            BackgroundColor = UserAppTheme == AppTheme.Dark
-                ? Color.FromArgb("#0F172A")
-                : Color.FromArgb("#F8FAFC"),
-
             Content = new VerticalStackLayout
             {
                 Padding = 24,
@@ -229,13 +109,19 @@ public partial class App : Application, INavigationSystem
                     new Label
                     {
                         Text = "The application data could not be loaded. " +
-                               "Your existing data has not been overwritten. " +
-                               "Please restart the application.",
+                               "Your existing data has not been overwritten.",
                         FontSize = 16,
                         HorizontalTextAlignment = TextAlignment.Center
                     }
                 }
             }
         };
+
+        page.SetAppThemeColor(
+            VisualElement.BackgroundColorProperty,
+            Color.FromArgb("#F8FAFC"),
+            Color.FromArgb("#0F172A"));
+
+        return page;
     }
 }

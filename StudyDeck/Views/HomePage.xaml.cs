@@ -1,5 +1,5 @@
-using StudyDeck.ViewModel;
 using StudyDeck.Model.Practice;
+using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
 
@@ -12,23 +12,14 @@ public partial class HomePage : ContentPage
         InitializeComponent();
 
         _viewModel = viewModel;
-        BindingContext = _viewModel;
+        BindingContext = viewModel;
     }
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
+
         _viewModel.Refresh();
-    }
-
-    private async void OnBrowseDecksClicked(object? sender, EventArgs e)
-    {
-        await _viewModel.OpenDecksAsync();
-    }
-
-    private async void OnContinuePracticeClicked(object? sender, EventArgs e)
-    {
-        await _viewModel.ContinuePracticeAsync();
     }
 
     private async void OnSettingsClicked(object? sender, EventArgs e)
@@ -36,39 +27,33 @@ public partial class HomePage : ContentPage
         await _viewModel.OpenSettingsAsync();
     }
 
-    private async void OnDeckTapped(object? sender, TappedEventArgs e)
+    private async void OnContinuePracticeClicked(object? sender, EventArgs e)
     {
-        if (e.Parameter is Guid deckId)
-            await _viewModel.OpenDeckAsync(deckId);
+        await _viewModel.ContinuePracticeAsync();
     }
 
-    private async void OnPracticeAllDueClicked(
-    object? sender,
-    EventArgs e)
+    private async void OnPracticeAllDueClicked(object? sender, EventArgs e)
     {
         PracticeOperationResult result =
             await _viewModel.StartAllDuePracticeAsync();
 
-        if (result == PracticeOperationResult.Success)
-            return;
-
-        string message = result switch
+        if (result != PracticeOperationResult.Success)
         {
-            PracticeOperationResult.NoCardsAvailable =>
-                "No flashcards are due for review.",
+            await DisplayAlertAsync(
+                "Unable to start practice",
+                OperationMessages.GetMessage(result),
+                "OK");
+        }
+    }
 
-            PracticeOperationResult.SessionAlreadyActive =>
-                "Another practice session is already active.",
+    private async void OnBrowseDecksClicked(object? sender, EventArgs e)
+    {
+        await _viewModel.OpenDecksAsync();
+    }
 
-            PracticeOperationResult.PersistenceFailed =>
-                "The practice session could not be saved.",
-
-            _ => "The practice session could not be started."
-        };
-
-        await DisplayAlertAsync(
-            "Unable to start practice",
-            message,
-            "OK");
+    private async void OnDeckTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is Guid deckId)
+            await _viewModel.OpenDeckAsync(deckId);
     }
 }

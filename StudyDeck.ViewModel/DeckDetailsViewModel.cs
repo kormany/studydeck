@@ -44,6 +44,9 @@ public class DeckDetailsViewModel : BindingSource
 
     public bool IsStartPracticeVisible => !CanContinuePractice;
 
+    public bool CanArchiveOrDelete =>
+        Exists && !CanContinuePractice;
+
     public string PracticeStatusText
     {
         get
@@ -147,6 +150,18 @@ public class DeckDetailsViewModel : BindingSource
         OnPropertyChanged(string.Empty);
     }
 
+    public void RefreshPracticeState()
+    {
+        OnPropertyChanged(nameof(DueCardCount));
+        OnPropertyChanged(nameof(CanContinuePractice));
+        OnPropertyChanged(nameof(CanStartDuePractice));
+        OnPropertyChanged(nameof(CanStartAllPractice));
+        OnPropertyChanged(nameof(IsStartPracticeVisible));
+        OnPropertyChanged(nameof(CanArchiveOrDelete));
+        OnPropertyChanged(nameof(PracticeStatusText));
+        OnPropertyChanged(nameof(HasPracticeStatus));
+    }
+
     private void OnDecksChanged(object? sender, EventArgs e)
     {
         Refresh();
@@ -155,16 +170,5 @@ public class DeckDetailsViewModel : BindingSource
     private void OnPracticeChanged(object? sender, EventArgs e)
     {
         RefreshPracticeState();
-    }
-
-    private void RefreshPracticeState()
-    {
-        OnPropertyChanged(nameof(DueCardCount));
-        OnPropertyChanged(nameof(CanContinuePractice));
-        OnPropertyChanged(nameof(CanStartDuePractice));
-        OnPropertyChanged(nameof(CanStartAllPractice));
-        OnPropertyChanged(nameof(IsStartPracticeVisible));
-        OnPropertyChanged(nameof(PracticeStatusText));
-        OnPropertyChanged(nameof(HasPracticeStatus));
     }
 }

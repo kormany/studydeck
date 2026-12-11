@@ -8,145 +8,73 @@
     x:Class="StudyDeck.Views.ImportPage"
     x:DataType="vm:ImportViewModel"
     Title="{Binding Title}"
-    NavigationPage.HasNavigationBar="False"
-    BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}">
-
-    <ContentPage.Resources>
-
-        <Style x:Key="CardBorder" TargetType="Border">
-            <Setter Property="BackgroundColor"
-                    Value="{AppThemeBinding Light=White, Dark=#1E293B}" />
-            <Setter Property="Stroke"
-                    Value="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" />
-            <Setter Property="StrokeThickness" Value="1" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 12" />
-            <Setter Property="Padding" Value="12" />
-        </Style>
-
-        <Style x:Key="SecondaryLabel" TargetType="Label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="TextColor"
-                    Value="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
-        </Style>
-
-        <Style x:Key="ActionButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="#2563EB" />
-            <Setter Property="TextColor" Value="White" />
-            <Setter Property="FontAttributes" Value="Bold" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="HeightRequest" Value="48" />
-
-            <Setter Property="VisualStateManager.VisualStateGroups">
-                <VisualStateGroupList>
-
-                    <VisualStateGroup Name="CommonStates">
-
-                        <VisualState Name="Normal" />
-
-                        <VisualState Name="Disabled">
-                            <VisualState.Setters>
-                                <Setter Property="BackgroundColor"
-                                        Value="{AppThemeBinding Light=#CBD5E1, Dark=#334155}" />
-                                <Setter Property="TextColor"
-                                        Value="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
-                            </VisualState.Setters>
-                        </VisualState>
-
-                    </VisualStateGroup>
-
-                </VisualStateGroupList>
-            </Setter>
-
-        </Style>
-
-    </ContentPage.Resources>
+    NavigationPage.HasNavigationBar="False">
 
     <Grid x:Name="PageContent"
-          Padding="20"
+          Style="{StaticResource PageLayout}"
           RowDefinitions="Auto,Auto,Auto,*,Auto"
           RowSpacing="12">
 
-        <Grid Grid.Row="0"
-              ColumnDefinitions="Auto,*"
-              ColumnSpacing="8">
+        <Grid Style="{StaticResource PageHeader}"
+              ColumnDefinitions="48,*,48">
 
             <Button Text="‹"
-                    BackgroundColor="Transparent"
-                    TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
-                    FontSize="24"
-                    WidthRequest="44"
-                    HeightRequest="44"
-                    Padding="0"
+                    Style="{StaticResource HeaderButton}"
+                    SemanticProperties.Description="Go back"
                     Clicked="OnBackClicked" />
 
             <Label Grid.Column="1"
                    Text="{Binding Title}"
-                   FontSize="24"
-                   FontAttributes="Bold"
-                   VerticalOptions="Center" />
+                   Style="{StaticResource PageTitle}" />
 
         </Grid>
 
         <VerticalStackLayout Grid.Row="1"
-                             Spacing="10">
+                             Spacing="8">
 
             <Button Text="Choose JSON file"
-                    BackgroundColor="Transparent"
-                    TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
-                    BorderColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
-                    BorderWidth="1"
-                    CornerRadius="12"
-                    HeightRequest="48"
+                    Style="{StaticResource SecondaryButton}"
                     Clicked="OnChooseFileClicked" />
 
             <Label Text="Or paste JSON content"
                    Style="{StaticResource SecondaryLabel}"
                    HorizontalTextAlignment="Center" />
 
-            <Border Style="{StaticResource CardBorder}">
+            <Border Style="{StaticResource InputBorder}">
 
                 <Editor Text="{Binding JsonContent, Mode=TwoWay}"
                         Placeholder="Paste JSON here..."
-                        BackgroundColor="Transparent"
                         FontSize="13"
-                        HeightRequest="110" />
+                        HeightRequest="100" />
 
             </Border>
 
             <Button Text="Preview flashcards"
-                    Command="{Binding PreviewCommand}"
-                    Style="{StaticResource ActionButton}" />
+                    Style="{StaticResource SecondaryButton}"
+                    Command="{Binding PreviewCommand}" />
 
         </VerticalStackLayout>
 
-        <Border Grid.Row="2"
-                IsVisible="{Binding HasError}"
-                BackgroundColor="{AppThemeBinding Light=#FEE2E2, Dark=#450A0A}"
-                StrokeThickness="0"
-                StrokeShape="RoundRectangle 12"
-                Padding="12">
-
-            <Label Text="{Binding ErrorMessage}"
-                   FontSize="13"
-                   TextColor="{AppThemeBinding Light=#991B1B, Dark=#FECACA}" />
-
-        </Border>
+        <Label Grid.Row="2"
+               Text="{Binding ErrorMessage}"
+               Style="{StaticResource ErrorLabel}"
+               IsVisible="{Binding HasError}" />
 
         <Grid Grid.Row="3"
               IsVisible="{Binding HasPreview}"
               RowDefinitions="Auto,*"
-              RowSpacing="10">
+              RowSpacing="12">
 
             <VerticalStackLayout Spacing="4">
 
                 <Label Text="{Binding PreviewDeckName}"
-                       FontSize="22"
-                       FontAttributes="Bold" />
+                       Style="{StaticResource SectionTitle}" />
 
-                <Label Text="{Binding PreviewCardCount, StringFormat='{0} valid flashcards'}"
-                       TextColor="{AppThemeBinding Light=#16A34A, Dark=#4ADE80}"
-                       FontSize="14"
-                       FontAttributes="Bold" />
+                <Label Text="{Binding PreviewCardCount,
+                              StringFormat='{0} valid flashcards'}"
+                       FontFamily="OpenSansSemibold"
+                       TextColor="{AppThemeBinding Light={StaticResource SuccessLight},
+                                                   Dark={StaticResource SuccessDark}}" />
 
             </VerticalStackLayout>
 
@@ -171,7 +99,7 @@
 
                                 <Label Text="{Binding Question}"
                                        FontSize="16"
-                                       FontAttributes="Bold" />
+                                       FontFamily="OpenSansSemibold" />
 
                                 <Label Text="{Binding Answer}"
                                        Style="{StaticResource SecondaryLabel}" />
@@ -189,9 +117,8 @@
         </Grid>
 
         <Button Grid.Row="4"
-                Text="{Binding ImportButtonText}"
-                Command="{Binding ImportCommand}"
-                Style="{StaticResource ActionButton}" />
+                Text="{Binding Title}"
+                Command="{Binding ImportCommand}" />
 
     </Grid>
 
