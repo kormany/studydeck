@@ -4,6 +4,8 @@ using StudyDeck.Persistence.Entities;
 using StudyDeck.Persistence.TextJSON;
 using StudyDeck.ViewModel;
 using StudyDeck.Views;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Storage;
 
 namespace StudyDeck;
 
@@ -13,9 +15,47 @@ public partial class App : Application, INavigationSystem
     private NavigationPage? _navigationPage;
     private bool _isNavigating;
     private IStudyDeckPersistence? _persistence;
+
+    private const string ThemePreferenceKey = "app_theme";
     public App()
     {
         InitializeComponent();
+
+        UserAppTheme = GetAppTheme(
+            Preferences.Default.Get(ThemePreferenceKey, 0));
+    }
+
+    public Task OpenSettingsAsync()
+    {
+        return OpenPageAsync(_ => CreateSettingsPage());
+    }
+
+    private Page CreateSettingsPage()
+    {
+        SettingsViewModel viewModel = new(
+            Preferences.Default.Get(ThemePreferenceKey, 0),
+            AppInfo.Current.VersionString);
+
+        viewModel.ThemeChanged += OnThemeChanged;
+
+        return new SettingsPage(viewModel, this);
+    }
+
+    private void OnThemeChanged(object? sender, int themeIndex)
+    {
+        Preferences.Default.Set(ThemePreferenceKey, themeIndex);
+
+        UserAppTheme = GetAppTheme(themeIndex);
+    }
+
+    private static AppTheme GetAppTheme(int themeIndex)
+    {
+        return themeIndex switch
+        {
+            1 => AppTheme.Light,
+            2 => AppTheme.Dark,
+            _ => AppTheme.Unspecified
+        };
     }
 
     protected override Window CreateWindow(

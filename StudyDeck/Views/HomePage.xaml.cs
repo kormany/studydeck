@@ -30,6 +30,11 @@ public partial class HomePage : ContentPage
         await _viewModel.ContinuePracticeAsync();
     }
 
+    private async void OnSettingsClicked(object? sender, EventArgs e)
+    {
+        await _viewModel.OpenSettingsAsync();
+    }
+
     private async void OnDeckTapped(object? sender, TappedEventArgs e)
     {
         if (e.Parameter is Guid deckId)

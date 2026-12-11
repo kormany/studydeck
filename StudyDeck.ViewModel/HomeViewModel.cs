@@ -85,6 +85,9 @@ public class HomeViewModel : BindingSource
     public Task OpenDeckAsync(Guid deckId) =>
         _navigation.OpenDeckDetailsAsync(deckId);
 
+    public Task OpenSettingsAsync() =>
+    _navigation.OpenSettingsAsync();
+
     public Task ContinuePracticeAsync() =>
         HasActivePractice
             ? _navigation.OpenPracticeAsync()

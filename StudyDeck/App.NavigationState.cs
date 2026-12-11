@@ -176,6 +176,11 @@ public partial class App
                 ResultsSession = viewModel.Session
             },
 
+            SettingsViewModel => new NavigatedPage
+            {
+                PageName = nameof(SettingsPage)
+            },
+
             _ => null
         };
     }
@@ -329,6 +334,11 @@ public partial class App
                     return new ResultsPage(
                         new ResultsViewModel(session),
                         this);
+                }
+
+            case nameof(SettingsPage):
+                {
+                    return CreateSettingsPage();
                 }
 
             default:
