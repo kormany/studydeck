@@ -37,23 +37,53 @@ public partial class StudyDeckModel
     Guid deckId,
     PracticeMode mode)
     {
+        return StartPracticeCore(deckId, mode);
+    }
+
+    public PracticeOperationResult StartAllDuePractice()
+    {
+        return StartPracticeCore(null, PracticeMode.DueCards);
+    }
+
+    private PracticeOperationResult StartPracticeCore(
+        Guid? deckId,
+        PracticeMode mode)
+    {
         if (HasActivePractice)
             return PracticeOperationResult.SessionAlreadyActive;
 
         if (!Enum.IsDefined(mode))
             return PracticeOperationResult.InvalidMode;
 
-        Deck? deck = FindDeck(deckId);
+        if (deckId is null && mode != PracticeMode.DueCards)
+            return PracticeOperationResult.InvalidMode;
 
-        if (deck is null)
-            return PracticeOperationResult.DeckNotFound;
+        IEnumerable<Flashcard> cards;
+        string deckName;
 
-        if (deck.IsArchived)
-            return PracticeOperationResult.DeckArchived;
+        if (deckId is Guid id)
+        {
+            Deck? deck = FindDeck(id);
+
+            if (deck is null)
+                return PracticeOperationResult.DeckNotFound;
+
+            if (deck.IsArchived)
+                return PracticeOperationResult.DeckArchived;
+
+            cards = deck.Cards;
+            deckName = deck.Name;
+        }
+        else
+        {
+            cards = _decks
+                .Where(deck => !deck.IsArchived)
+                .SelectMany(deck => deck.Cards);
+
+            deckName = "Daily review";
+        }
 
         DateTime now = DateTime.UtcNow;
-
-        IEnumerable<Flashcard> cards = deck.Cards;
 
         if (mode == PracticeMode.DueCards)
         {
@@ -72,8 +102,8 @@ public partial class StudyDeckModel
 
         _activePracticeSession = new PracticeSession
         {
-            DeckId = deck.Id,
-            DeckName = deck.Name,
+            DeckId = deckId,
+            DeckName = deckName,
             Mode = mode,
             StartedAt = now,
             CardIds = cardIds
@@ -92,19 +122,45 @@ public partial class StudyDeckModel
 
     public Flashcard? GetCurrentPracticeCard()
     {
+        return GetCurrentPracticeEntry().Card;
+    }
+
+    public string? GetCurrentPracticeDeckName()
+    {
+        return GetCurrentPracticeEntry().Deck?.Name;
+    }
+
+    private (Deck? Deck, Flashcard? Card) GetCurrentPracticeEntry()
+    {
         PracticeSession? session = _activePracticeSession;
 
-        if (session is null)
-            return null;
+        if (session is null ||
+            session.Reviews.Count >= session.CardIds.Count)
+        {
+            return (null, null);
+        }
 
-        int currentIndex = session.Reviews.Count;
+        Guid cardId = session.CardIds[session.Reviews.Count];
 
-        if (currentIndex >= session.CardIds.Count)
-            return null;
+        foreach (Deck deck in _decks)
+        {
+            if (deck.IsArchived)
+                continue;
 
-        Guid cardId = session.CardIds[currentIndex];
+            if (session.DeckId.HasValue &&
+                deck.Id != session.DeckId.Value)
+            {
+                continue;
+            }
 
-        return FindCard(session.DeckId, cardId);
+            Flashcard? card = deck.Cards.FirstOrDefault(
+                card => card.Id == cardId);
+
+            if (card is not null)
+                return (deck, card);
+        }
+
+        return (null, null);
     }
 
     public TimeSpan? GetNextReviewInterval(ReviewRating rating)
@@ -163,7 +219,7 @@ public partial class StudyDeckModel
         if (!Enum.IsDefined(rating))
             return PracticeOperationResult.InvalidRating;
 
-        Flashcard? card = GetCurrentPracticeCard();
+        (Deck? deck, Flashcard? card) = GetCurrentPracticeEntry();
 
         if (card is null)
             return PracticeOperationResult.CardNotFound;
@@ -173,8 +229,6 @@ public partial class StudyDeckModel
 
         if (!session.IsAnswerRevealed)
             return PracticeOperationResult.AnswerNotRevealed;
-
-        Deck? deck = FindDeck(session.DeckId);
 
         if (deck is null)
             return PracticeOperationResult.DeckNotFound;
@@ -277,25 +331,26 @@ public partial class StudyDeckModel
         if (session is null)
             return;
 
-        Deck? deck = data.Decks.FirstOrDefault(
-            deck => deck.Id == session.DeckId);
-
         if (session.Id == Guid.Empty ||
-            deck is null ||
-            deck.IsArchived ||
             string.IsNullOrWhiteSpace(session.DeckName) ||
             !Enum.IsDefined(session.Mode) ||
             session.EndedAt.HasValue ||
             session.CardIds is null ||
             session.Reviews is null ||
             session.CardIds.Count == 0 ||
-            session.Reviews.Count >= session.CardIds.Count)
+            session.Reviews.Count >= session.CardIds.Count ||
+            (session.DeckId is null &&
+             session.Mode != PracticeMode.DueCards))
         {
             throw new InvalidDataException(
                 "The stored practice session is invalid.");
         }
 
-        HashSet<Guid> deckCardIds = deck.Cards
+        HashSet<Guid> validCardIds = data.Decks
+            .Where(deck => !deck.IsArchived &&
+                (!session.DeckId.HasValue ||
+                 deck.Id == session.DeckId.Value))
+            .SelectMany(deck => deck.Cards)
             .Select(card => card.Id)
             .ToHashSet();
 
@@ -303,7 +358,7 @@ public partial class StudyDeckModel
 
         foreach (Guid cardId in session.CardIds)
         {
-            if (!deckCardIds.Contains(cardId) ||
+            if (!validCardIds.Contains(cardId) ||
                 !sessionCardIds.Add(cardId))
             {
                 throw new InvalidDataException(
@@ -327,7 +382,18 @@ public partial class StudyDeckModel
 
     public bool IsDeckInActivePractice(Guid deckId)
     {
-        return _activePracticeSession?.DeckId == deckId;
+        PracticeSession? session = _activePracticeSession;
+
+        if (session is null)
+            return false;
+
+        if (session.DeckId.HasValue)
+            return session.DeckId.Value == deckId;
+
+        Deck? deck = FindDeck(deckId);
+
+        return deck is not null &&
+            deck.Cards.Any(card => session.CardIds.Contains(card.Id));
     }
 
     public bool IsCardInActivePractice(Guid deckId, Guid cardId)
@@ -335,7 +401,9 @@ public partial class StudyDeckModel
         PracticeSession? session = _activePracticeSession;
 
         return session is not null &&
-            session.DeckId == deckId &&
-            session.CardIds.Contains(cardId);
+            (!session.DeckId.HasValue ||
+             session.DeckId.Value == deckId) &&
+            session.CardIds.Contains(cardId) &&
+            FindCard(deckId, cardId) is not null;
     }
 }

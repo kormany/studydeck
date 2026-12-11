@@ -1,0 +1,37 @@
+{
+  "name": "Database Fundamentals",
+  "cards": [
+    {
+      "question": "What is a primary key?",
+      "answer": "A column or combination of columns that uniquely identifies each row in a table."
+    },
+    {
+      "question": "What is a foreign key?",
+      "answer": "A column or combination of columns that references a key in another or the same table."
+    },
+    {
+      "question": "What is database normalization?",
+      "answer": "The process of organizing data to reduce redundancy and improve data integrity."
+    },
+    {
+      "question": "What is an INNER JOIN?",
+      "answer": "A join that returns only rows satisfying the join condition in both tables."
+    },
+    {
+      "question": "What is a database index?",
+      "answer": "A data structure that improves query performance at the cost of storage and write overhead."
+    },
+    {
+      "question": "What does ACID stand for?",
+      "answer": "Atomicity, Consistency, Isolation, Durability."
+    },
+    {
+      "question": "What is a database transaction?",
+      "answer": "A sequence of database operations treated as a single logical unit of work."
+    },
+    {
+      "question": "What is the difference between WHERE and HAVING?",
+      "answer": "WHERE filters rows before grouping, while HAVING filters groups after aggregation."
+    }
+  ]
+}

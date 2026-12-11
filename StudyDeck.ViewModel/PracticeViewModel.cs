@@ -19,12 +19,19 @@ public class PracticeViewModel : BindingSource
     public bool HasSession => _session is not null;
 
     public string DeckName =>
-        _session?.DeckName ?? string.Empty;
+    _session is { DeckId: null }
+        ? _model.GetCurrentPracticeDeckName() ?? string.Empty
+        : _session?.DeckName ?? string.Empty;
 
     public string ModeText => _session?.Mode switch
     {
+        PracticeMode.DueCards when _session.DeckId is null =>
+            "Daily review",
+
         PracticeMode.DueCards => "Due cards",
+
         PracticeMode.AllCards => "All cards",
+
         _ => string.Empty
     };
 

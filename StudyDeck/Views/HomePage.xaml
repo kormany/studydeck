@@ -97,6 +97,16 @@
                            TextColor="#DBEAFE"
                            FontSize="14" />
 
+                    <Button Text="Practice all due cards"
+                            IsEnabled="{Binding CanStartAllDuePractice}"
+                            BackgroundColor="White"
+                            TextColor="#2563EB"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="48"
+                            Margin="0,8,0,0"
+                            Clicked="OnPracticeAllDueClicked" />
+
                 </VerticalStackLayout>
 
             </Border>

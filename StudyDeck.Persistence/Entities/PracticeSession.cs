@@ -4,7 +4,7 @@ public class PracticeSession
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public Guid DeckId { get; set; }
+    public Guid? DeckId { get; set; }
 
     public string DeckName { get; set; } = string.Empty;
 

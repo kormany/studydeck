@@ -1,4 +1,5 @@
 ﻿using StudyDeck.Model;
+using StudyDeck.Model.Practice;
 
 namespace StudyDeck.ViewModel;
 
@@ -15,6 +16,21 @@ public class HomeViewModel : BindingSource
     public int DueCardCount => _statistics.DueCardCount;
 
     public int DueDeckCount => _statistics.DueDeckCount;
+
+    public bool CanStartAllDuePractice =>
+    DueCardCount > 0 && !HasActivePractice;
+
+    public async Task<PracticeOperationResult> StartAllDuePracticeAsync()
+    {
+        PracticeOperationResult result = _model.StartAllDuePractice();
+
+        Refresh();
+
+        if (result == PracticeOperationResult.Success)
+            await _navigation.OpenPracticeAsync();
+
+        return result;
+    }
 
     public string DueDecksText => DueDeckCount switch
     {
@@ -110,5 +126,6 @@ public class HomeViewModel : BindingSource
         OnPropertyChanged(nameof(ActiveDeckName));
         OnPropertyChanged(nameof(PracticeProgress));
         OnPropertyChanged(nameof(PracticeProgressText));
+        OnPropertyChanged(nameof(CanStartAllDuePractice));
     }
 }

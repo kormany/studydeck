@@ -65,7 +65,7 @@ public class DeckDetailsViewModel : BindingSource
                 return "You have an unfinished practice session.";
 
             if (_model.HasActivePractice)
-                return "Another deck has an active practice session.";
+                return "Another practice session is already active.";
 
             if (CardCount == 0)
                 return "Add flashcards to start practicing.";
