@@ -1,10 +1,12 @@
+using System.Diagnostics;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
+using Microsoft.Maui.Storage;
 using StudyDeck.Model;
 using StudyDeck.Model.Practice;
 using StudyDeck.Persistence.Entities;
-using StudyDeck.ViewModel;
-using Microsoft.Maui.ApplicationModel.DataTransfer;
 using StudyDeck.Persistence.Import;
 using StudyDeck.Persistence.TextJSON;
+using StudyDeck.ViewModel;
 
 namespace StudyDeck.Views;
 
@@ -13,19 +15,18 @@ public partial class DeckDetailsPage : ContentPage
     private readonly DeckDetailsViewModel _viewModel;
     private readonly INavigationSystem _navigation;
 
-    private bool _isNavigating;
-    private bool _isDeleting;
+    private bool _isBusy;
 
     public DeckDetailsPage(
-    DeckDetailsViewModel viewModel,
-    INavigationSystem navigation)
+        DeckDetailsViewModel viewModel,
+        INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _navigation = navigation;
 
-        BindingContext = _viewModel;
+        BindingContext = viewModel;
     }
 
     protected override void OnAppearing()
@@ -42,22 +43,76 @@ public partial class DeckDetailsPage : ContentPage
         base.OnDisappearing();
     }
 
+    protected override bool OnBackButtonPressed()
+    {
+        return _isBusy || base.OnBackButtonPressed();
+    }
+
     private async void OnBackClicked(object? sender, EventArgs e)
     {
-        if (!_isNavigating && !_isDeleting)
-            await _navigation.GoBackAsync();
+        await RunActionAsync(_navigation.GoBackAsync);
     }
 
     private async void OnOptionsClicked(object? sender, EventArgs e)
     {
-        if (!_viewModel.Exists || _isNavigating || _isDeleting)
-            return;
+        if (_viewModel.Exists)
+            await RunActionAsync(ShowDeckOptionsAsync);
+    }
 
+    private async void OnStartDuePracticeClicked(
+        object? sender, EventArgs e)
+    {
+        await RunActionAsync(
+            () => OpenPracticeAsync(PracticeMode.DueCards));
+    }
+
+    private async void OnStartAllPracticeClicked(
+        object? sender, EventArgs e)
+    {
+        await RunActionAsync(
+            () => OpenPracticeAsync(PracticeMode.AllCards));
+    }
+
+    private async void OnContinuePracticeClicked(
+        object? sender, EventArgs e)
+    {
+        await RunActionAsync(() => OpenPracticeAsync());
+    }
+
+    private async void OnAddCardClicked(object? sender, EventArgs e)
+    {
+        if (_viewModel.Exists)
+        {
+            await RunActionAsync(() =>
+                _navigation.OpenCardEditorAsync(_viewModel.DeckId));
+        }
+    }
+
+    private async void OnCardOptionsClicked(
+        object? sender, EventArgs e)
+    {
+        object? parameter = sender switch
+        {
+            Button button => button.CommandParameter,
+            ImageButton imageButton => imageButton.CommandParameter,
+            _ => null
+        };
+
+        if (!_viewModel.Exists || parameter is not Guid cardId)
+        {
+            return;
+        }
+
+        await RunActionAsync(() => ShowCardOptionsAsync(cardId));
+    }
+
+    private async Task ShowDeckOptionsAsync()
+    {
         string archiveOption = _viewModel.IsArchived
             ? "Restore deck"
             : "Archive deck";
 
-        string? selectedOption = await DisplayActionSheetAsync(
+        string? option = await DisplayActionSheetAsync(
             "Deck options",
             "Cancel",
             null,
@@ -67,28 +122,64 @@ public partial class DeckDetailsPage : ContentPage
             archiveOption,
             "Delete deck");
 
-        if (selectedOption == "Rename deck")
+        switch (option)
         {
-            await RenameDeckAsync();
-        }
-        else if (selectedOption == "Import flashcards")
-        {
-            await OpenImportPageAsync();
-        }
-        else if (selectedOption == "Share deck")
-        {
-            await ShareDeckAsync();
-        }
-        else if (selectedOption == archiveOption)
-        {
-            DeckOperationResult result =
-                _viewModel.SetArchived(!_viewModel.IsArchived);
+            case "Rename deck":
+                await RenameDeckAsync();
+                break;
 
-            await HandleOperationResultAsync(result);
+            case "Import flashcards":
+                await _navigation.OpenImportAsync(_viewModel.DeckId);
+                break;
+
+            case "Share deck":
+                await ShareDeckAsync();
+                break;
+
+            case "Delete deck":
+                await DeleteDeckAsync();
+                break;
+
+            case "Archive deck":
+            case "Restore deck":
+                await ToggleArchiveAsync();
+                break;
         }
-        else if (selectedOption == "Delete deck")
+    }
+
+    private async Task ShowCardOptionsAsync(Guid cardId)
+    {
+        string? option = await DisplayActionSheetAsync(
+            "Flashcard options",
+            "Cancel",
+            null,
+            "Edit",
+            "Delete");
+
+        if (option is not ("Edit" or "Delete"))
+            return;
+
+        if (!_viewModel.CanModifyCard(cardId))
         {
-            await DeleteDeckAsync();
+            await DisplayAlertAsync(
+                "Practice in progress",
+                OperationMessages.GetMessage(
+                    CardOperationResult.PracticeInProgress),
+                "OK");
+
+            return;
+        }
+
+        switch (option)
+        {
+            case "Edit":
+                await _navigation.OpenCardEditorAsync(
+                    _viewModel.DeckId, cardId);
+                break;
+
+            case "Delete":
+                await DeleteCardAsync(cardId);
+                break;
         }
     }
 
@@ -104,17 +195,107 @@ public partial class DeckDetailsPage : ContentPage
         if (name is null)
             return;
 
-        DeckOperationResult result =
-            _viewModel.RenameDeck(name);
+        await HandleDeckResultAsync(_viewModel.RenameDeck(name));
+    }
 
-        await HandleOperationResultAsync(result);
+    private async Task ToggleArchiveAsync()
+    {
+        if (!_viewModel.CanArchiveOrDelete)
+        {
+            await HandleDeckResultAsync(
+                DeckOperationResult.PracticeInProgress);
+
+            return;
+        }
+
+        DeckOperationResult result =
+            _viewModel.SetArchived(!_viewModel.IsArchived);
+
+        await HandleDeckResultAsync(result);
+    }
+
+    private async Task DeleteDeckAsync()
+    {
+        if (!_viewModel.CanArchiveOrDelete)
+        {
+            await HandleDeckResultAsync(
+                DeckOperationResult.PracticeInProgress);
+
+            return;
+        }
+
+        bool confirmed = await DisplayAlertAsync(
+            "Delete deck",
+            $"Delete \"{_viewModel.Name}\" and all its flashcards?",
+            "Delete",
+            "Cancel");
+
+        if (!confirmed)
+            return;
+
+        DeckOperationResult result = _viewModel.DeleteDeck();
+
+        if (result == DeckOperationResult.Success)
+            await _navigation.GoBackAsync();
+        else
+            await HandleDeckResultAsync(result);
+    }
+
+    private async Task DeleteCardAsync(Guid cardId)
+    {
+        bool confirmed = await DisplayAlertAsync(
+            "Delete flashcard",
+            "Are you sure you want to delete this flashcard?",
+            "Delete",
+            "Cancel");
+
+        if (!confirmed)
+            return;
+
+        CardOperationResult result = _viewModel.DeleteCard(cardId);
+
+        if (result == CardOperationResult.Success)
+            return;
+
+        await DisplayAlertAsync(
+            "Unable to delete flashcard",
+            OperationMessages.GetMessage(result),
+            "OK");
+
+        if (result == CardOperationResult.DeckNotFound)
+            await _navigation.GoBackAsync();
+    }
+
+    private async Task OpenPracticeAsync(PracticeMode? mode = null)
+    {
+        if (!_viewModel.Exists)
+            return;
+
+        if (mode.HasValue)
+        {
+            PracticeOperationResult result =
+                _viewModel.StartPractice(mode.Value);
+
+            if (result != PracticeOperationResult.Success)
+            {
+                await DisplayAlertAsync(
+                    "Unable to start practice",
+                    OperationMessages.GetMessage(result),
+                    "OK");
+
+                return;
+            }
+        }
+        else if (!_viewModel.CanContinuePractice)
+        {
+            return;
+        }
+
+        await _navigation.OpenPracticeAsync();
     }
 
     private async Task ShareDeckAsync()
     {
-        if (_isNavigating || _isDeleting)
-            return;
-
         DeckImportData? data = _viewModel.GetExportData();
 
         if (data?.Cards is not { Count: > 0 })
@@ -127,21 +308,38 @@ public partial class DeckDetailsPage : ContentPage
             return;
         }
 
-        _isNavigating = true;
-
         try
         {
             string json = JsonDeckExportWriter.Write(data);
 
+            if (json.Length > ImportViewModel.MaxJsonCharacters)
+            {
+                await DisplayAlertAsync(
+                    "Cannot share deck",
+                    "The exported JSON exceeds the import size limit.",
+                    "OK");
+
+                return;
+            }
+
             string directory = Path.Combine(
                 FileSystem.CacheDirectory,
-                "shared-decks");
+                "sharing-root",
+                "studydeck");
 
             Directory.CreateDirectory(directory);
 
-            string filePath = Path.Combine(
+            DeleteOldSharedFiles(directory);
+
+            string exportDirectory = Path.Combine(
                 directory,
-                $"studydeck-{Guid.NewGuid():N}.json");
+                $"export-{Guid.NewGuid():N}");
+
+            Directory.CreateDirectory(exportDirectory);
+
+            string filePath = Path.Combine(
+                exportDirectory,
+                GetExportFileName(data.Name));
 
             await File.WriteAllTextAsync(filePath, json);
 
@@ -153,278 +351,106 @@ public partial class DeckDetailsPage : ContentPage
         }
         catch (Exception exception)
         {
-            System.Diagnostics.Debug.WriteLine(exception);
+            Debug.WriteLine(exception);
 
             await DisplayAlertAsync(
                 "Share failed",
                 "The deck could not be shared.",
                 "OK");
         }
-        finally
-        {
-            _isNavigating = false;
-        }
     }
 
-    private async Task DeleteDeckAsync()
+    private static string GetExportFileName(string? deckName)
     {
-        bool confirmed = await DisplayAlertAsync(
-            "Delete deck",
-            $"Are you sure you want to delete \"{_viewModel.Name}\" and all its flashcards?",
-            "Delete",
-            "Cancel");
+        const string invalidCharacters = "<>:\"/\\|?*";
+        char[] invalidFileNameChars = Path.GetInvalidFileNameChars();
 
-        if (!confirmed)
-            return;
+        string name = string.Concat((deckName ?? string.Empty)
+            .Select(character => char.IsControl(character) ||
+                invalidCharacters.Contains(character) ||
+                invalidFileNameChars.Contains(character)
+                    ? '_'
+                    : character))
+            .Trim(' ', '.');
 
-        DeckOperationResult result = _viewModel.DeleteDeck();
+        const int maxNameLength = 60;
 
-        if (result == DeckOperationResult.Success)
+        if (name.Length > maxNameLength)
         {
-            await _navigation.GoBackAsync();
+            int length = char.IsHighSurrogate(name[maxNameLength - 1])
+                ? maxNameLength - 1
+                : maxNameLength;
 
-            return;
+            name = name[..length].TrimEnd(' ', '.');
         }
 
-        await HandleOperationResultAsync(result);
+        if (string.IsNullOrWhiteSpace(name))
+            name = "deck";
+
+        return $"studydeck-{name}.json";
     }
 
-    private async void OnAddCardClicked(object? sender, EventArgs e)
+    private static void DeleteOldSharedFiles(string directory)
     {
-        await OpenCardEditorAsync(null);
-    }
-
-    private async void OnDeleteCardClicked(object? sender, EventArgs e)
-    {
-        if (_isDeleting || _isNavigating || !_viewModel.Exists)
-            return;
-
-        if (sender is not Button button ||
-            button.CommandParameter is not Guid cardId)
-        {
-            return;
-        }
-
-        _isDeleting = true;
-
         try
         {
-            bool confirmed = await DisplayAlertAsync(
-                "Delete flashcard",
-                "Are you sure you want to delete this flashcard?",
-                "Delete",
-                "Cancel");
+            DateTime cutoff = DateTime.UtcNow.AddDays(-1);
 
-            if (!confirmed)
-                return;
-
-            CardOperationResult result =
-                _viewModel.DeleteCard(cardId);
-
-            switch (result)
+            foreach (string file in
+                Directory.EnumerateFiles(directory, "studydeck-*.json"))
             {
-                case CardOperationResult.CardNotFound:
-                    await DisplayAlertAsync(
-                        "Flashcard not found",
-                        "This flashcard no longer exists.",
-                        "OK");
-                    break;
-
-                case CardOperationResult.DeckNotFound:
-                    await DisplayAlertAsync(
-                        "Deck not found",
-                        "This deck no longer exists.",
-                        "OK");
-
-                    await _navigation.GoBackAsync();
-                    break;
-
-                case CardOperationResult.PersistenceFailed:
-                    await DisplayAlertAsync(
-                        "Save failed",
-                        "The flashcard could not be deleted.",
-                        "OK");
-                    break;
-
-                case CardOperationResult.PracticeInProgress:
-                    await DisplayAlertAsync(
-                        "Practice in progress",
-                        "This flashcard is part of an active practice session.",
-                        "OK");
-                    break;
+                if (File.GetLastWriteTimeUtc(file) < cutoff)
+                    File.Delete(file);
             }
-        }
-        finally
-        {
-            _isDeleting = false;
-        }
-    }
 
-    private async void OnCardTapped(object? sender, TappedEventArgs e)
-    {
-        if (e.Parameter is not Guid cardId)
-            return;
-
-        await OpenCardEditorAsync(cardId);
-    }
-
-    private async void OnStartDuePracticeClicked(
-        object? sender, EventArgs e)
-    {
-        await OpenPracticeAsync(PracticeMode.DueCards);
-    }
-
-    private async void OnStartAllPracticeClicked(
-        object? sender, EventArgs e)
-    {
-        await OpenPracticeAsync(PracticeMode.AllCards);
-    }
-
-    private async void OnContinuePracticeClicked(
-        object? sender, EventArgs e)
-    {
-        await OpenPracticeAsync();
-    }
-
-    private async Task OpenCardEditorAsync(Guid? cardId)
-    {
-        if (_isNavigating || _isDeleting || !_viewModel.Exists)
-            return;
-
-        _isNavigating = true;
-
-        try
-        {
-            await _navigation.OpenCardEditorAsync(
-                _viewModel.DeckId,
-                cardId);
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
-    }
-
-    private async Task OpenImportPageAsync()
-    {
-        if (_isNavigating || _isDeleting || !_viewModel.Exists)
-            return;
-
-        _isNavigating = true;
-
-        try
-        {
-            await _navigation.OpenImportAsync(_viewModel.DeckId);
-        }
-        finally
-        {
-            _isNavigating = false;
-        }
-    }
-
-    private async Task OpenPracticeAsync(PracticeMode? mode = null)
-    {
-        if (_isNavigating || _isDeleting || !_viewModel.Exists)
-            return;
-
-        _isNavigating = true;
-
-        try
-        {
-            if (mode.HasValue)
+            foreach (string exportDirectory in
+                Directory.EnumerateDirectories(directory, "export-*"))
             {
-                PracticeOperationResult result =
-                    _viewModel.StartPractice(mode.Value);
+                string name = Path.GetFileName(exportDirectory);
 
-                if (result != PracticeOperationResult.Success)
+                if (Guid.TryParseExact(name[7..], "N", out _) &&
+                    Directory.GetLastWriteTimeUtc(exportDirectory) < cutoff)
                 {
-                    await HandlePracticeResultAsync(result);
-                    return;
+                    Directory.Delete(exportDirectory, recursive: true);
                 }
             }
-            else if (!_viewModel.CanContinuePractice)
-            {
-                return;
-            }
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine(exception);
+        }
+    }
 
-            await _navigation.OpenPracticeAsync();
+    private async Task HandleDeckResultAsync(
+        DeckOperationResult result)
+    {
+        if (result == DeckOperationResult.Success)
+            return;
+
+        await DisplayAlertAsync(
+            "Unable to modify deck",
+            OperationMessages.GetMessage(result),
+            "OK");
+
+        if (result == DeckOperationResult.DeckNotFound)
+            await _navigation.GoBackAsync();
+    }
+
+    private async Task RunActionAsync(Func<Task> action)
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+
+        try
+        {
+            await action();
         }
         finally
         {
-            _isNavigating = false;
+            _isBusy = false;
         }
-    }
-
-    private async Task HandleOperationResultAsync(
-        DeckOperationResult result)
-    {
-        switch (result)
-        {
-            case DeckOperationResult.EmptyName:
-                await DisplayAlertAsync(
-                    "Invalid name",
-                    "The deck name cannot be empty.",
-                    "OK");
-                break;
-
-            case DeckOperationResult.DuplicateName:
-                await DisplayAlertAsync(
-                    "Duplicate name",
-                    "A deck with this name already exists.",
-                    "OK");
-                break;
-
-            case DeckOperationResult.DeckNotFound:
-                await DisplayAlertAsync(
-                    "Deck not found",
-                    "This deck no longer exists.",
-                    "OK");
-
-                await _navigation.GoBackAsync();
-                break;
-
-            case DeckOperationResult.PersistenceFailed:
-                await DisplayAlertAsync(
-                    "Save failed",
-                    "The changes could not be saved.",
-                    "OK");
-                break;
-
-            case DeckOperationResult.PracticeInProgress:
-                await DisplayAlertAsync(
-                    "Practice in progress",
-                    "End the active practice session before archiving or deleting this deck.",
-                    "OK");
-                break;
-        }
-    }
-
-    private async Task HandlePracticeResultAsync(
-        PracticeOperationResult result)
-    {
-        string message = result switch
-        {
-            PracticeOperationResult.DeckNotFound =>
-                "The selected deck no longer exists.",
-
-            PracticeOperationResult.DeckArchived =>
-                "Archived decks cannot be practiced.",
-
-            PracticeOperationResult.NoCardsAvailable =>
-                "There are no flashcards available for practice.",
-
-            PracticeOperationResult.SessionAlreadyActive =>
-                "Another practice session is already active.",
-
-            PracticeOperationResult.PersistenceFailed =>
-                "The practice session could not be saved.",
-
-            _ => "The practice session could not be started."
-        };
-
-        await DisplayAlertAsync(
-            "Practice unavailable",
-            message,
-            "OK");
     }
 }

@@ -1,4 +1,4 @@
-﻿using StudyDeck.Persistence.Entities;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.Persistence;
 
@@ -12,11 +12,11 @@ public class NavigatedPage
 
     public Guid? SessionId { get; set; }
 
-    public string? SearchText { get; set; }
+    public Guid DataVersion { get; set; }
 
     public bool ShowArchived { get; set; }
 
-    public bool SortDescending { get; set; }
+    public int SortOrder { get; set; }
 
     public string? Question { get; set; }
 

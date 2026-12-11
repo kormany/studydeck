@@ -16,21 +16,14 @@ public class PracticeStatistics
 
     public int EasyCount { get; }
 
-    public int SuccessfulCount =>
+    public int RecalledCount =>
         HardCount + GoodCount + EasyCount;
 
     public bool IsCompleted =>
         TotalCount > 0 && ReviewedCount == TotalCount;
 
     public double RecallRate =>
-        GetRatingRatio(SuccessfulCount);
-
-    public TimeSpan Duration { get; }
-
-    public TimeSpan AverageDuration => ReviewedCount == 0
-        ? TimeSpan.Zero
-        : TimeSpan.FromSeconds(
-            Duration.TotalSeconds / ReviewedCount);
+        GetRatingRatio(RecalledCount);
 
     public PracticeStatistics(PracticeSession session)
     {
@@ -48,12 +41,6 @@ public class PracticeStatistics
 
         EasyCount = session.Reviews.Count(
             review => review.Rating == ReviewRating.Easy);
-
-        DateTime endedAt = session.EndedAt ?? DateTime.UtcNow;
-
-        Duration = endedAt >= session.StartedAt
-            ? endedAt - session.StartedAt
-            : TimeSpan.Zero;
     }
 
     public double GetRatingRatio(int count)

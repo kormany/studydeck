@@ -9,40 +9,155 @@ public partial class DecksPage : ContentPage
     private readonly DecksViewModel _viewModel;
     private readonly INavigationSystem _navigation;
 
+    private bool _isBusy;
+
     public DecksPage(
-    DecksViewModel viewModel,
-    INavigationSystem navigation)
+        DecksViewModel viewModel,
+        INavigationSystem navigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _navigation = navigation;
 
-        BindingContext = _viewModel;
-
-        ArchivePicker.SelectedIndex =
-            _viewModel.ShowArchived ? 1 : 0;
-
-        SortPicker.SelectedIndex =
-            _viewModel.SortOrder == DeckSortOrder.NameDescending ? 1 : 0;
-
-        ArchivePicker.SelectedIndexChanged += OnArchiveChanged;
-        SortPicker.SelectedIndexChanged += OnSortChanged;
+        BindingContext = viewModel;
     }
 
-    private void OnArchiveChanged(object? sender, EventArgs e)
+    protected override void OnAppearing()
     {
-        _viewModel.ShowArchived = ArchivePicker.SelectedIndex == 1;
+        base.OnAppearing();
+
+        _viewModel.Activate();
     }
 
-    private void OnSortChanged(object? sender, EventArgs e)
+    protected override void OnDisappearing()
     {
-        _viewModel.SortOrder = SortPicker.SelectedIndex == 1
-            ? DeckSortOrder.NameDescending
-            : DeckSortOrder.NameAscending;
+        _viewModel.Deactivate();
+
+        base.OnDisappearing();
+    }
+
+    private async void OnBackClicked(object? sender, EventArgs e)
+    {
+        if (!_isBusy)
+            await _navigation.GoBackAsync();
     }
 
     private async void OnAddDeckClicked(object? sender, EventArgs e)
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+
+        try
+        {
+            string? option = await DisplayActionSheetAsync(
+                "Add deck",
+                "Cancel",
+                null,
+                "Create manually",
+                "Import JSON");
+
+            switch (option)
+            {
+                case "Create manually":
+                    await CreateDeckAsync();
+                    break;
+
+                case "Import JSON":
+                    await _navigation.OpenImportAsync();
+                    break;
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async void OnArchiveClicked(object? sender, EventArgs e)
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+
+        try
+        {
+            string? option = await DisplayActionSheetAsync(
+                "Filter decks",
+                "Cancel",
+                null,
+                "Active",
+                "Archived");
+
+            if (option is "Active" or "Archived")
+                _viewModel.ShowArchived = option == "Archived";
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async void OnSortClicked(object? sender, EventArgs e)
+    {
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+
+        try
+        {
+            string? option = await DisplayActionSheetAsync(
+                "Sort by",
+                "Cancel",
+                null,
+                "Name (A–Z)",
+                "Name (Z–A)",
+                "Recently updated");
+
+            _viewModel.SortOrder = option switch
+            {
+                "Name (A–Z)" => DeckSortOrder.NameAscending,
+                "Name (Z–A)" => DeckSortOrder.NameDescending,
+                "Recently updated" => DeckSortOrder.RecentlyUpdated,
+                _ => _viewModel.SortOrder
+            };
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async void OnDeckSelected(
+        object? sender,
+        SelectionChangedEventArgs e)
+    {
+        if (e.CurrentSelection.FirstOrDefault() is not Deck deck)
+            return;
+
+        if (sender is CollectionView collectionView)
+            collectionView.SelectedItem = null;
+
+        if (_isBusy)
+            return;
+
+        _isBusy = true;
+
+        try
+        {
+            await _navigation.OpenDeckDetailsAsync(deck.Id);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task CreateDeckAsync()
     {
         string? name = await DisplayPromptAsync(
             "Create deck",
@@ -56,68 +171,12 @@ public partial class DecksPage : ContentPage
 
         DeckOperationResult result = _viewModel.AddDeck(name);
 
-        switch (result)
-        {
-            case DeckOperationResult.Success:
-                ArchivePicker.SelectedIndex = 0;
-                _viewModel.SearchText = string.Empty;
-                break;
-
-            case DeckOperationResult.EmptyName:
-                await DisplayAlertAsync(
-                    "Invalid name",
-                    "The deck name cannot be empty.",
-                    "OK");
-                break;
-
-            case DeckOperationResult.DuplicateName:
-                await DisplayAlertAsync(
-                    "Duplicate name",
-                    "A deck with this name already exists.",
-                    "OK");
-                break;
-
-            case DeckOperationResult.PersistenceFailed:
-                await DisplayAlertAsync(
-                    "Save failed",
-                    "The deck could not be saved.",
-                    "OK");
-                break;
-        }
-    }
-
-    private async void OnDeckSelected(
-    object? sender,
-    SelectionChangedEventArgs e)
-    {
-        if (e.CurrentSelection.FirstOrDefault() is not Deck deck)
+        if (result == DeckOperationResult.Success)
             return;
 
-        if (sender is CollectionView collectionView)
-            collectionView.SelectedItem = null;
-
-        await _navigation.OpenDeckDetailsAsync(deck.Id);
-    }
-
-    private async void OnImportClicked(object? sender, EventArgs e)
-    {
-        await _navigation.OpenImportAsync();
-    }
-
-    private async void OnBackClicked(object? sender, EventArgs e)
-    {
-        await _navigation.GoBackAsync();
-    }
-
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        _viewModel.Activate();
-    }
-
-    protected override void OnDisappearing()
-    {
-        _viewModel.Deactivate();
-        base.OnDisappearing();
+        await DisplayAlertAsync(
+            "Unable to create deck",
+            OperationMessages.GetMessage(result),
+            "OK");
     }
 }

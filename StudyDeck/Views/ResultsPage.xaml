@@ -4,102 +4,84 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:vm="clr-namespace:StudyDeck.ViewModel;assembly=StudyDeck.ViewModel"
+    xmlns:controls="clr-namespace:StudyDeck.Controls"
     x:Class="StudyDeck.Views.ResultsPage"
     x:DataType="vm:ResultsViewModel"
     Title="Results"
-    NavigationPage.HasNavigationBar="False"
-    BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}">
+    NavigationPage.HasNavigationBar="False">
 
     <ContentPage.Resources>
 
-        <Style x:Key="CardBorder" TargetType="Border">
-            <Setter Property="BackgroundColor"
-                    Value="{AppThemeBinding Light=White, Dark=#1E293B}" />
-            <Setter Property="Stroke"
-                    Value="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" />
-            <Setter Property="StrokeThickness" Value="1" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
-            <Setter Property="Padding" Value="16" />
-        </Style>
+        <Style TargetType="controls:RoundedProgressBar">
 
-        <Style x:Key="SecondaryLabel" TargetType="Label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="TextColor"
-                    Value="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
-        </Style>
+            <Setter Property="TrackColor"
+                    Value="{AppThemeBinding Light={StaticResource DisabledBackgroundLight},
+                                            Dark={StaticResource DisabledBackgroundDark}}" />
 
-        <Style x:Key="StatisticValue" TargetType="Label">
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="FontAttributes" Value="Bold" />
-        </Style>
-
-        <Style x:Key="RatingProgress" TargetType="ProgressBar">
-            <Setter Property="HeightRequest" Value="10" />
-            <Setter Property="VerticalOptions" Value="Center" />
-            <Setter Property="BackgroundColor"
-                    Value="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" />
         </Style>
 
     </ContentPage.Resources>
 
-    <Grid Padding="20"
-          RowDefinitions="Auto,*,Auto"
-          RowSpacing="16">
+    <Grid Style="{StaticResource PageLayout}"
+          RowDefinitions="Auto,*,Auto">
 
-        <Label Grid.Row="0"
-               Text="Results"
-               FontSize="32"
-               FontAttributes="Bold" />
+        <Grid Style="{StaticResource PageHeader}"
+              ColumnDefinitions="48,*,48">
+
+            <ImageButton Source="{AppThemeBinding Light=ic_back_light.png, Dark=ic_back_dark.png}"
+                         Style="{StaticResource HeaderIconButton}"
+                         SemanticProperties.Description="Go back"
+                         Clicked="OnDoneClicked" />
+
+            <Label Grid.Column="1"
+                   Text="Results"
+                   Style="{StaticResource PageTitle}" />
+
+        </Grid>
 
         <ScrollView Grid.Row="1">
 
             <VerticalStackLayout Spacing="16">
 
-                <VerticalStackLayout Spacing="8"
-                                     Padding="0,12">
+                <VerticalStackLayout Padding="0,12"
+                                     Spacing="8">
 
-                    <Label Text="✓"
-                           FontSize="48"
-                           TextColor="#16A34A"
-                           HorizontalTextAlignment="Center">
+                    <Image Source="{AppThemeBinding Light=ic_success_light.png, Dark=ic_success_dark.png}"
+                           WidthRequest="48"
+                           HeightRequest="48"
+                           HorizontalOptions="Center"
+                           AutomationProperties.IsInAccessibleTree="False">
 
-                        <Label.Triggers>
+                        <Image.Triggers>
 
-                            <DataTrigger TargetType="Label"
+                            <DataTrigger TargetType="Image"
                                          Binding="{Binding IsCompleted}"
                                          Value="False">
-                                <Setter Property="Text" Value="■" />
-                                <Setter Property="TextColor"
-                                        Value="#64748B" />
+
+                                <Setter Property="Source"
+                                        Value="{AppThemeBinding Light=ic_incomplete_light.png, Dark=ic_incomplete_dark.png}" />
+
                             </DataTrigger>
 
-                        </Label.Triggers>
+                        </Image.Triggers>
 
-                    </Label>
+                    </Image>
 
                     <Label Text="{Binding Title}"
-                           FontSize="26"
-                           FontAttributes="Bold"
+                           FontSize="24"
+                           FontFamily="OpenSansSemibold"
                            HorizontalTextAlignment="Center" />
 
                     <Label Text="{Binding DeckName}"
-                           FontSize="18"
-                           HorizontalTextAlignment="Center" />
-
-                    <Label Text="{Binding ModeText}"
-                           Style="{StaticResource SecondaryLabel}"
+                           FontSize="16"
                            HorizontalTextAlignment="Center" />
 
                 </VerticalStackLayout>
 
                 <Grid ColumnDefinitions="*,*"
-                      RowDefinitions="Auto,Auto"
-                      ColumnSpacing="10"
-                      RowSpacing="10">
+                      ColumnSpacing="12">
 
-                    <Border Grid.Row="0"
-                            Grid.Column="0"
-                            Style="{StaticResource CardBorder}">
+                    <Border Style="{StaticResource CardBorder}">
 
                         <VerticalStackLayout Spacing="8">
 
@@ -113,8 +95,7 @@
 
                     </Border>
 
-                    <Border Grid.Row="0"
-                            Grid.Column="1"
+                    <Border Grid.Column="1"
                             Style="{StaticResource CardBorder}">
 
                         <VerticalStackLayout Spacing="8">
@@ -123,39 +104,6 @@
                                    Style="{StaticResource SecondaryLabel}" />
 
                             <Label Text="{Binding RecallRateText}"
-                                   Style="{StaticResource StatisticValue}"
-                                   TextColor="{AppThemeBinding Light=#15803D, Dark=#86EFAC}" />
-
-                        </VerticalStackLayout>
-
-                    </Border>
-
-                    <Border Grid.Row="1"
-                            Grid.Column="0"
-                            Style="{StaticResource CardBorder}">
-
-                        <VerticalStackLayout Spacing="8">
-
-                            <Label Text="Elapsed time"
-                                   Style="{StaticResource SecondaryLabel}" />
-
-                            <Label Text="{Binding DurationText}"
-                                   Style="{StaticResource StatisticValue}" />
-
-                        </VerticalStackLayout>
-
-                    </Border>
-
-                    <Border Grid.Row="1"
-                            Grid.Column="1"
-                            Style="{StaticResource CardBorder}">
-
-                        <VerticalStackLayout Spacing="8">
-
-                            <Label Text="Avg. elapsed / card"
-                                   Style="{StaticResource SecondaryLabel}" />
-
-                            <Label Text="{Binding AverageDurationText}"
                                    Style="{StaticResource StatisticValue}" />
 
                         </VerticalStackLayout>
@@ -169,93 +117,97 @@
                     <VerticalStackLayout Spacing="16">
 
                         <Label Text="Rating distribution"
-                               FontSize="18"
-                               FontAttributes="Bold" />
+                               Style="{StaticResource SectionTitle}" />
 
-                        <Grid ColumnDefinitions="55,*,Auto"
+                        <Grid ColumnDefinitions="Auto,*,Auto"
                               RowDefinitions="Auto,Auto,Auto,Auto"
                               ColumnSpacing="12"
                               RowSpacing="16">
 
-                            <Label Grid.Row="0"
-                                   Text="Again"
-                                   TextColor="{AppThemeBinding Light=#DC2626, Dark=#FCA5A5}"
-                                   FontAttributes="Bold" />
+                            <Label Text="Again"
+                                   FontFamily="OpenSansSemibold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource DangerLight},
+                                                               Dark={StaticResource DangerDark}}" />
 
-                            <ProgressBar Grid.Row="0"
-                                         Grid.Column="1"
-                                         Progress="{Binding AgainRatio}"
-                                         ProgressColor="#DC2626"
-                                         Style="{StaticResource RatingProgress}" />
+                            <controls:RoundedProgressBar
+                                Grid.Column="1"
+                                Progress="{Binding AgainRatio}"
+                                FillColor="{AppThemeBinding Light={StaticResource DangerLight},
+                                                            Dark={StaticResource DangerDark}}" />
 
-                            <Label Grid.Row="0"
-                                   Grid.Column="2"
+                            <Label Grid.Column="2"
                                    Text="{Binding AgainCount}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   HorizontalTextAlignment="End"
+                                   VerticalOptions="Center" />
 
                             <Label Grid.Row="1"
                                    Text="Hard"
-                                   TextColor="{AppThemeBinding Light=#B45309, Dark=#FCD34D}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource WarningLight},
+                                                               Dark={StaticResource WarningDark}}" />
 
-                            <ProgressBar Grid.Row="1"
-                                         Grid.Column="1"
-                                         Progress="{Binding HardRatio}"
-                                         ProgressColor="#D97706"
-                                         Style="{StaticResource RatingProgress}" />
+                            <controls:RoundedProgressBar
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Progress="{Binding HardRatio}"
+                                FillColor="{AppThemeBinding Light={StaticResource WarningLight},
+                                                            Dark={StaticResource WarningDark}}" />
 
                             <Label Grid.Row="1"
                                    Grid.Column="2"
                                    Text="{Binding HardCount}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   HorizontalTextAlignment="End"
+                                   VerticalOptions="Center" />
 
                             <Label Grid.Row="2"
                                    Text="Good"
-                                   TextColor="{AppThemeBinding Light=#15803D, Dark=#86EFAC}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource SuccessLight},
+                                                               Dark={StaticResource SuccessDark}}" />
 
-                            <ProgressBar Grid.Row="2"
-                                         Grid.Column="1"
-                                         Progress="{Binding GoodRatio}"
-                                         ProgressColor="#16A34A"
-                                         Style="{StaticResource RatingProgress}" />
+                            <controls:RoundedProgressBar
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Progress="{Binding GoodRatio}"
+                                FillColor="{AppThemeBinding Light={StaticResource SuccessLight},
+                                                            Dark={StaticResource SuccessDark}}" />
 
                             <Label Grid.Row="2"
                                    Grid.Column="2"
                                    Text="{Binding GoodCount}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   HorizontalTextAlignment="End"
+                                   VerticalOptions="Center" />
 
                             <Label Grid.Row="3"
                                    Text="Easy"
-                                   TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource PrimaryTextLight},
+                                                               Dark={StaticResource PrimaryTextDark}}" />
 
-                            <ProgressBar Grid.Row="3"
-                                         Grid.Column="1"
-                                         Progress="{Binding EasyRatio}"
-                                         ProgressColor="#2563EB"
-                                         Style="{StaticResource RatingProgress}" />
+                            <controls:RoundedProgressBar
+                                Grid.Row="3"
+                                Grid.Column="1"
+                                Progress="{Binding EasyRatio}"
+                                FillColor="{AppThemeBinding Light={StaticResource PrimaryTextLight},
+                                                            Dark={StaticResource PrimaryTextDark}}" />
 
                             <Label Grid.Row="3"
                                    Grid.Column="2"
                                    Text="{Binding EasyCount}"
-                                   FontAttributes="Bold" />
+                                   FontFamily="OpenSansSemibold"
+                                   HorizontalTextAlignment="End"
+                                   VerticalOptions="Center" />
 
                         </Grid>
 
                     </VerticalStackLayout>
-
-                </Border>
-
-                <Border BackgroundColor="{AppThemeBinding Light=#EFF6FF, Dark=#172554}"
-                        StrokeThickness="0"
-                        StrokeShape="RoundRectangle 12"
-                        Padding="16">
-
-                    <Label Text="{Binding ScheduleMessage}"
-                           FontSize="14"
-                           TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}"
-                           HorizontalTextAlignment="Center" />
 
                 </Border>
 
@@ -265,12 +217,6 @@
 
         <Button Grid.Row="2"
                 Text="Done"
-                BackgroundColor="#2563EB"
-                TextColor="White"
-                FontSize="16"
-                FontAttributes="Bold"
-                CornerRadius="12"
-                HeightRequest="52"
                 Clicked="OnDoneClicked" />
 
     </Grid>

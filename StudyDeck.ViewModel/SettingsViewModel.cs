@@ -2,38 +2,35 @@
 
 public class SettingsViewModel : BindingSource
 {
-    private int _selectedThemeIndex;
+    private ThemeMode _selectedTheme;
 
-    public string[] Themes { get; } =
-        ["System", "Light", "Dark"];
+    public ThemeMode[] Themes { get; } =
+        Enum.GetValues<ThemeMode>();
 
     public string Version { get; }
 
-    public int SelectedThemeIndex
+    public ThemeMode SelectedTheme
     {
-        get => _selectedThemeIndex;
+        get => _selectedTheme;
         set
         {
-            if (value < 0 || value >= Themes.Length ||
-                _selectedThemeIndex == value)
+            if (!Enum.IsDefined(value))
                 return;
 
-            _selectedThemeIndex = value;
-
-            OnPropertyChanged();
-
-            ThemeChanged?.Invoke(this, value);
+            if (SetProperty(ref _selectedTheme, value))
+                ThemeChanged?.Invoke(this, value);
         }
     }
 
-    public event EventHandler<int>? ThemeChanged;
+    public event EventHandler<ThemeMode>? ThemeChanged;
 
-    public SettingsViewModel(int selectedThemeIndex, string version)
+    public SettingsViewModel(
+        ThemeMode selectedTheme,
+        string version)
     {
-        _selectedThemeIndex = selectedThemeIndex >= 0 &&
-                              selectedThemeIndex < Themes.Length
-            ? selectedThemeIndex
-            : 0;
+        _selectedTheme = Enum.IsDefined(selectedTheme)
+            ? selectedTheme
+            : ThemeMode.System;
 
         Version = version;
     }

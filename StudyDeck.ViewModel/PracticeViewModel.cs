@@ -1,6 +1,6 @@
 ﻿using StudyDeck.Model;
-using StudyDeck.Persistence.Entities;
 using StudyDeck.Model.Practice;
+using StudyDeck.Persistence.Entities;
 
 namespace StudyDeck.ViewModel;
 
@@ -9,6 +9,7 @@ public class PracticeViewModel : BindingSource
     private readonly StudyDeckModel _model;
 
     private PracticeSession? _session;
+    private Deck? _currentDeck;
     private Flashcard? _currentCard;
 
     private string _errorMessage = string.Empty;
@@ -19,9 +20,7 @@ public class PracticeViewModel : BindingSource
     public bool HasSession => _session is not null;
 
     public string DeckName =>
-    _session is { DeckId: null }
-        ? _model.GetCurrentPracticeDeckName() ?? string.Empty
-        : _session?.DeckName ?? string.Empty;
+        _currentDeck?.Name ?? string.Empty;
 
     public string ModeText => _session?.Mode switch
     {
@@ -30,13 +29,10 @@ public class PracticeViewModel : BindingSource
 
         PracticeMode.DueCards => "Due cards",
 
-        PracticeMode.AllCards => "All cards",
+        PracticeMode.AllCards => "Free practice",
 
         _ => string.Empty
     };
-
-    public bool IsDuePractice =>
-        _session?.Mode == PracticeMode.DueCards;
 
     public string Question =>
         _currentCard?.Question ?? string.Empty;
@@ -63,12 +59,9 @@ public class PracticeViewModel : BindingSource
     public int RemainingCount =>
         TotalCount - ReviewedCount;
 
-    public int CurrentCardNumber =>
-        Math.Min(ReviewedCount + 1, TotalCount);
-
     public double Progress => TotalCount == 0
         ? 0
-        : (double)ReviewedCount / TotalCount;
+        : (double)CurrentCardNumber / TotalCount;
 
     public string ProgressText =>
         $"{CurrentCardNumber} / {TotalCount}";
@@ -85,20 +78,25 @@ public class PracticeViewModel : BindingSource
     public string EasyButtonText =>
         GetRatingButtonText(ReviewRating.Easy);
 
-    public string ErrorMessage => _errorMessage;
+    public string ErrorMessage
+    {
+        get => _errorMessage;
+        private set
+        {
+            if (SetProperty(ref _errorMessage, value))
+                OnPropertyChanged(nameof(HasError));
+        }
+    }
 
     public bool HasError =>
         !string.IsNullOrEmpty(ErrorMessage);
 
     public DelegateCommand RevealAnswerCommand { get; }
 
-    public DelegateCommand AgainCommand { get; }
+    public DelegateCommand RateCommand { get; }
 
-    public DelegateCommand HardCommand { get; }
-
-    public DelegateCommand GoodCommand { get; }
-
-    public DelegateCommand EasyCommand { get; }
+    private int CurrentCardNumber =>
+        Math.Min(ReviewedCount + 1, TotalCount);
 
     public event EventHandler<PracticeSession>? PracticeEnded;
 
@@ -110,23 +108,18 @@ public class PracticeViewModel : BindingSource
             _ => RevealAnswer(),
             _ => CanRevealAnswer());
 
-        AgainCommand = new DelegateCommand(
-            _ => RateCard(ReviewRating.Again),
-            _ => CanRateCard());
+        RateCommand = new DelegateCommand(
+            parameter =>
+            {
+                if (parameter is ReviewRating rating)
+                    RateCard(rating);
+            },
+            parameter =>
+                parameter is ReviewRating rating &&
+                Enum.IsDefined(rating) &&
+                CanRateCard());
 
-        HardCommand = new DelegateCommand(
-            _ => RateCard(ReviewRating.Hard),
-            _ => CanRateCard());
-
-        GoodCommand = new DelegateCommand(
-            _ => RateCard(ReviewRating.Good),
-            _ => CanRateCard());
-
-        EasyCommand = new DelegateCommand(
-            _ => RateCard(ReviewRating.Easy),
-            _ => CanRateCard());
-
-        RefreshState();
+        Refresh();
     }
 
     public void Activate()
@@ -135,10 +128,9 @@ public class PracticeViewModel : BindingSource
             return;
 
         _isActive = true;
-
         _model.PracticeChanged += OnPracticeChanged;
 
-        RefreshState();
+        Refresh();
     }
 
     public void Deactivate()
@@ -147,7 +139,6 @@ public class PracticeViewModel : BindingSource
             return;
 
         _isActive = false;
-
         _model.PracticeChanged -= OnPracticeChanged;
     }
 
@@ -162,31 +153,24 @@ public class PracticeViewModel : BindingSource
             () => _model.EndPractice(out endedSession));
 
         if (success && endedSession is not null)
-        {
             PracticeEnded?.Invoke(this, endedSession);
-        }
     }
 
-    private bool CanRevealAnswer()
+    public void Refresh()
     {
-        return !_isProcessing &&
-            HasSession &&
-            IsRevealButtonVisible;
-    }
+        _session = _model.ActivePracticeSession;
 
-    private bool CanRateCard()
-    {
-        return !_isProcessing &&
-            HasSession &&
-            IsRatingVisible;
+        (_currentDeck, _currentCard) =
+            _model.GetCurrentPracticeEntry();
+
+        OnPropertyChanged(string.Empty);
+        NotifyCommandsChanged();
     }
 
     private void RevealAnswer()
     {
-        if (!CanRevealAnswer())
-            return;
-
-        ExecuteOperation(_model.RevealAnswer);
+        if (CanRevealAnswer())
+            ExecuteOperation(_model.RevealAnswer);
     }
 
     private void RateCard(ReviewRating rating)
@@ -203,9 +187,21 @@ public class PracticeViewModel : BindingSource
                 cardId, rating, out endedSession));
 
         if (success && endedSession is not null)
-        {
             PracticeEnded?.Invoke(this, endedSession);
-        }
+    }
+
+    private bool CanRevealAnswer()
+    {
+        return !_isProcessing &&
+            HasSession &&
+            IsRevealButtonVisible;
+    }
+
+    private bool CanRateCard()
+    {
+        return !_isProcessing &&
+            HasSession &&
+            IsRatingVisible;
     }
 
     private bool ExecuteOperation(
@@ -217,88 +213,54 @@ public class PracticeViewModel : BindingSource
         _isProcessing = true;
 
         NotifyCommandsChanged();
-        SetError(string.Empty);
+        ErrorMessage = string.Empty;
 
         try
         {
             PracticeOperationResult result = operation();
 
-            if (result != PracticeOperationResult.Success)
-            {
-                SetError(GetErrorMessage(result));
+            if (result == PracticeOperationResult.Success)
+                return true;
 
-                return false;
-            }
+            ErrorMessage = OperationMessages.GetMessage(result);
 
-            return true;
+            return false;
         }
         finally
         {
             _isProcessing = false;
-
-            RefreshState();
+            Refresh();
         }
     }
 
     private void OnPracticeChanged(object? sender, EventArgs e)
     {
         if (!_isProcessing)
-            RefreshState();
-    }
-
-    private void RefreshState()
-    {
-        _session = _model.ActivePracticeSession;
-        _currentCard = _model.GetCurrentPracticeCard();
-
-        OnPropertyChanged(nameof(HasSession));
-        OnPropertyChanged(nameof(DeckName));
-        OnPropertyChanged(nameof(ModeText));
-        OnPropertyChanged(nameof(IsDuePractice));
-
-        OnPropertyChanged(nameof(Question));
-        OnPropertyChanged(nameof(Answer));
-        OnPropertyChanged(nameof(IsAnswerRevealed));
-        OnPropertyChanged(nameof(IsRevealButtonVisible));
-        OnPropertyChanged(nameof(IsRatingVisible));
-
-        OnPropertyChanged(nameof(TotalCount));
-        OnPropertyChanged(nameof(ReviewedCount));
-        OnPropertyChanged(nameof(RemainingCount));
-        OnPropertyChanged(nameof(CurrentCardNumber));
-        OnPropertyChanged(nameof(Progress));
-        OnPropertyChanged(nameof(ProgressText));
-
-        OnPropertyChanged(nameof(AgainButtonText));
-        OnPropertyChanged(nameof(HardButtonText));
-        OnPropertyChanged(nameof(GoodButtonText));
-        OnPropertyChanged(nameof(EasyButtonText));
-
-        NotifyCommandsChanged();
+            Refresh();
     }
 
     private void NotifyCommandsChanged()
     {
         RevealAnswerCommand.OnCanExecuteChanged();
-
-        AgainCommand.OnCanExecuteChanged();
-        HardCommand.OnCanExecuteChanged();
-        GoodCommand.OnCanExecuteChanged();
-        EasyCommand.OnCanExecuteChanged();
+        RateCommand.OnCanExecuteChanged();
     }
 
     private string GetRatingButtonText(ReviewRating rating)
     {
-        TimeSpan? interval =
-            _model.GetNextReviewInterval(rating);
-
-        if (!interval.HasValue)
+        if (_session?.Mode != PracticeMode.DueCards ||
+            _currentCard is null)
+        {
             return rating.ToString();
+        }
 
-        return $"{rating}\n{FormatInterval(interval.Value)}";
+        TimeSpan interval =
+            SpacedRepetitionScheduler.CalculateNextInterval(
+                _currentCard.ReviewInterval, rating);
+
+        return $"{rating}\n{FormatInterval(interval)}";
     }
 
-    private string FormatInterval(TimeSpan interval)
+    private static string FormatInterval(TimeSpan interval)
     {
         if (interval.TotalHours < 1)
             return $"{interval.TotalMinutes:0.#} min";
@@ -307,57 +269,5 @@ public class PracticeViewModel : BindingSource
             return $"{interval.TotalHours:0.#} h";
 
         return $"{interval.TotalDays:0.#} d";
-    }
-
-    private void SetError(string message)
-    {
-        if (_errorMessage == message)
-            return;
-
-        _errorMessage = message;
-
-        OnPropertyChanged(nameof(ErrorMessage));
-        OnPropertyChanged(nameof(HasError));
-    }
-
-    private string GetErrorMessage(PracticeOperationResult result)
-    {
-        return result switch
-        {
-            PracticeOperationResult.NoActiveSession =>
-                "There is no active practice session.",
-
-            PracticeOperationResult.DeckNotFound =>
-                "The selected deck no longer exists.",
-
-            PracticeOperationResult.DeckArchived =>
-                "Archived decks cannot be practiced.",
-
-            PracticeOperationResult.NoCardsAvailable =>
-                "There are no flashcards available for practice.",
-
-            PracticeOperationResult.SessionAlreadyActive =>
-                "Another practice session is already active.",
-
-            PracticeOperationResult.CardNotFound =>
-                "The current flashcard could not be found.",
-
-            PracticeOperationResult.InvalidCard =>
-                "The selected flashcard is invalid.",
-
-            PracticeOperationResult.InvalidRating =>
-                "The selected rating is invalid.",
-
-            PracticeOperationResult.InvalidMode =>
-                "The selected practice mode is invalid.",
-
-            PracticeOperationResult.AnswerNotRevealed =>
-                "Reveal the answer before rating the flashcard.",
-
-            PracticeOperationResult.PersistenceFailed =>
-                "The practice progress could not be saved.",
-
-            _ => "An unexpected practice error occurred."
-        };
     }
 }
