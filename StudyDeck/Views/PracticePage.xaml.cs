@@ -58,8 +58,9 @@ public partial class PracticePage : ContentPage
             string? option = await DisplayActionSheetAsync(
                 "Practice options",
                 "Cancel",
-                "End practice",
-                "Pause practice");
+                null,
+                "Pause practice",
+                "End practice");
 
             switch (option)
             {

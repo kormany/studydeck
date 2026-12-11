@@ -110,11 +110,12 @@ public partial class DeckDetailsPage : ContentPage
         string? option = await DisplayActionSheetAsync(
             "Deck options",
             "Cancel",
-            "Delete deck",
+            null,
             "Rename deck",
             "Import flashcards",
             "Share deck",
-            archiveOption);
+            archiveOption,
+            "Delete deck");
 
         switch (option)
         {
@@ -146,8 +147,9 @@ public partial class DeckDetailsPage : ContentPage
         string? option = await DisplayActionSheetAsync(
             "Flashcard options",
             "Cancel",
-            "Delete",
-            "Edit");
+            null,
+            "Edit",
+            "Delete");
 
         if (option is not ("Edit" or "Delete"))
             return;

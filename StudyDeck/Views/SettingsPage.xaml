@@ -44,15 +44,20 @@
                                    FontSize="16"
                                    VerticalOptions="Center" />
 
-                            <Border Grid.Column="1"
-                                    Style="{StaticResource InputBorder}">
-
-                                <Picker
-                                    ItemsSource="{Binding Themes}"
-                                    SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
-                                    MinimumWidthRequest="100" />
-
-                            </Border>
+                            <Button Grid.Column="1"
+                                    Text="{Binding SelectedTheme, StringFormat='{0} ▾'}"
+                                    Style="{StaticResource BaseButton}"
+                                    FontFamily="OpenSansRegular"
+                                    FontAttributes="None"
+                                    FontSize="16"
+                                    BackgroundColor="Transparent"
+                                    BorderWidth="0"
+                                    Padding="0"
+                                    HorizontalOptions="End"
+                                    TextColor="{AppThemeBinding Light={StaticResource PrimaryTextLight},
+                                                                Dark={StaticResource PrimaryTextDark}}"
+                                    SemanticProperties.Description="Choose theme"
+                                    Clicked="OnThemeClicked" />
 
                         </Grid>
 

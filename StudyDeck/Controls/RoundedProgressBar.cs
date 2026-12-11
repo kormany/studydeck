@@ -2,13 +2,13 @@
 
 namespace StudyDeck.Controls;
 
-public class RatingBar : GraphicsView, IDrawable
+public class RoundedProgressBar : GraphicsView, IDrawable
 {
     public static readonly BindableProperty ProgressProperty =
         BindableProperty.Create(
             nameof(Progress),
             typeof(double),
-            typeof(RatingBar),
+            typeof(RoundedProgressBar),
             0.0,
             propertyChanged: OnAppearanceChanged);
 
@@ -16,7 +16,7 @@ public class RatingBar : GraphicsView, IDrawable
         BindableProperty.Create(
             nameof(FillColor),
             typeof(Color),
-            typeof(RatingBar),
+            typeof(RoundedProgressBar),
             Colors.RoyalBlue,
             propertyChanged: OnAppearanceChanged);
 
@@ -24,7 +24,7 @@ public class RatingBar : GraphicsView, IDrawable
         BindableProperty.Create(
             nameof(TrackColor),
             typeof(Color),
-            typeof(RatingBar),
+            typeof(RoundedProgressBar),
             Colors.LightGray,
             propertyChanged: OnAppearanceChanged);
 
@@ -46,7 +46,7 @@ public class RatingBar : GraphicsView, IDrawable
         set => SetValue(TrackColorProperty, value);
     }
 
-    public RatingBar()
+    public RoundedProgressBar()
     {
         Drawable = this;
 
@@ -100,6 +100,6 @@ public class RatingBar : GraphicsView, IDrawable
         object oldValue,
         object newValue)
     {
-        ((RatingBar)bindable).Invalidate();
+        ((RoundedProgressBar)bindable).Invalidate();
     }
 }
