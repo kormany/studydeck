@@ -6,6 +6,8 @@ namespace StudyDeck.ViewModel;
 
 public class ImportViewModel : BindingSource
 {
+    public const int MaxJsonCharacters = 1_000_000;
+
     private readonly StudyDeckModel _model;
     private readonly IDeckImportReader _importReader;
 
@@ -17,13 +19,7 @@ public class ImportViewModel : BindingSource
 
     public Guid? DeckId { get; }
 
-    public bool IsExistingDeck => DeckId.HasValue;
-
-    public string Title => IsExistingDeck
-        ? "Import flashcards"
-        : "Import deck";
-
-    public string ImportButtonText => IsExistingDeck
+    public string Title => DeckId.HasValue
         ? "Import flashcards"
         : "Import deck";
 
@@ -32,40 +28,50 @@ public class ImportViewModel : BindingSource
         get => _jsonContent;
         set
         {
-            value ??= string.Empty;
-
-            if (_jsonContent == value)
+            if (!SetProperty(ref _jsonContent, value ?? string.Empty))
                 return;
 
-            _jsonContent = value;
-
-            OnPropertyChanged();
+            ErrorMessage = JsonContent.Length > MaxJsonCharacters
+                ? "The JSON content is too large."
+                : string.Empty;
 
             ClearPreview();
-            SetError(string.Empty);
         }
     }
 
-    public string ErrorMessage => _errorMessage;
+    public string ErrorMessage
+    {
+        get => _errorMessage;
+        private set
+        {
+            if (SetProperty(ref _errorMessage, value))
+                OnPropertyChanged(nameof(HasError));
+        }
+    }
 
     public bool HasError =>
         !string.IsNullOrEmpty(ErrorMessage);
 
     public bool HasPreview => _previewData is not null;
 
-    public string PreviewDeckName => !HasPreview
-        ? string.Empty
-        : DeckId.HasValue
-            ? _model.FindDeck(DeckId.Value)?.Name ?? string.Empty
-            : _previewData?.Name?.Trim() ?? string.Empty;
+    public string PreviewDeckName
+    {
+        get
+        {
+            if (_previewData is null)
+                return string.Empty;
+
+            return DeckId is Guid deckId
+                ? _model.FindDeck(deckId)?.Name ?? string.Empty
+                : _previewData.Name?.Trim() ?? string.Empty;
+        }
+    }
 
     public int PreviewCardCount =>
         _previewData?.Cards?.Count ?? 0;
 
     public IReadOnlyList<CardImportData?> PreviewCards =>
-        _previewData?.Cards is { } cards
-            ? cards
-            : Array.Empty<CardImportData?>();
+        _previewData?.Cards is { } cards ? cards : [];
 
     public DelegateCommand PreviewCommand { get; }
 
@@ -95,7 +101,8 @@ public class ImportViewModel : BindingSource
     private bool CanPreview()
     {
         return !_isImported &&
-            !string.IsNullOrWhiteSpace(JsonContent);
+            !string.IsNullOrWhiteSpace(JsonContent) &&
+            JsonContent.Length <= MaxJsonCharacters;
     }
 
     private bool CanImport()
@@ -108,8 +115,8 @@ public class ImportViewModel : BindingSource
         if (!CanPreview())
             return;
 
+        ErrorMessage = string.Empty;
         ClearPreview();
-        SetError(string.Empty);
 
         DeckImportData? data;
 
@@ -119,16 +126,15 @@ public class ImportViewModel : BindingSource
         }
         catch (InvalidDataException)
         {
-            SetError("The JSON content is invalid.");
+            ErrorMessage = "The JSON content is invalid.";
             return;
         }
 
-        ImportResult result =
-            _model.ValidateImport(data, DeckId);
+        ImportResult result = _model.ValidateImport(data, DeckId);
 
         if (result.Status != ImportOperationResult.Success)
         {
-            SetError(GetErrorMessage(result));
+            ErrorMessage = OperationMessages.GetMessage(result);
             return;
         }
 
@@ -142,17 +148,16 @@ public class ImportViewModel : BindingSource
         if (!CanImport())
             return;
 
-        SetError(string.Empty);
+        ErrorMessage = string.Empty;
 
-        ImportResult result =
-            _model.ImportDeck(_previewData, DeckId);
+        ImportResult result = _model.ImportDeck(_previewData, DeckId);
 
         if (result.Status != ImportOperationResult.Success)
         {
             if (result.Status != ImportOperationResult.PersistenceFailed)
                 ClearPreview();
 
-            SetError(GetErrorMessage(result));
+            ErrorMessage = OperationMessages.GetMessage(result);
 
             return;
         }
@@ -167,7 +172,6 @@ public class ImportViewModel : BindingSource
     private void ClearPreview()
     {
         _previewData = null;
-
         NotifyPreviewChanged();
     }
 
@@ -180,58 +184,5 @@ public class ImportViewModel : BindingSource
 
         PreviewCommand.OnCanExecuteChanged();
         ImportCommand.OnCanExecuteChanged();
-    }
-
-    private void SetError(string message)
-    {
-        if (_errorMessage == message)
-            return;
-
-        _errorMessage = message;
-
-        OnPropertyChanged(nameof(ErrorMessage));
-        OnPropertyChanged(nameof(HasError));
-    }
-
-    private string GetErrorMessage(ImportResult result)
-    {
-        string message = result.Status switch
-        {
-            ImportOperationResult.InvalidData =>
-                "The import data is invalid.",
-
-            ImportOperationResult.EmptyName =>
-                "The deck name cannot be empty.",
-
-            ImportOperationResult.DuplicateName =>
-                "A deck with this name already exists.",
-
-            ImportOperationResult.DeckNotFound =>
-                "The selected deck no longer exists.",
-
-            ImportOperationResult.NoCards =>
-                "The import must contain at least one flashcard.",
-
-            ImportOperationResult.InvalidCard =>
-                "The flashcard is invalid.",
-
-            ImportOperationResult.EmptyQuestion =>
-                "The question cannot be empty.",
-
-            ImportOperationResult.EmptyAnswer =>
-                "The answer cannot be empty.",
-
-            ImportOperationResult.DuplicateCard =>
-                "An identical flashcard already exists.",
-
-            ImportOperationResult.PersistenceFailed =>
-                "The imported flashcards could not be saved.",
-
-            _ => "An unexpected import error occurred."
-        };
-
-        return result.CardNumber.HasValue
-            ? $"Card {result.CardNumber.Value}: {message}"
-            : message;
     }
 }

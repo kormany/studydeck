@@ -21,28 +21,19 @@ public class CardEditorViewModel : BindingSource
 
     public bool Exists { get; }
 
-    public string Title => IsEditing
-        ? "Edit card"
-        : "Add card";
+    public string Title =>
+        IsEditing ? "Edit card" : "Add card";
 
-    public string SaveButtonText => IsEditing
-        ? "Save changes"
-        : "Create card";
+    public string SaveButtonText =>
+        IsEditing ? "Save changes" : "Create card";
 
     public string Question
     {
         get => _question;
         set
         {
-            value ??= string.Empty;
-
-            if (_question == value)
-                return;
-
-            _question = value;
-
-            OnPropertyChanged();
-            SaveCommand.OnCanExecuteChanged();
+            if (SetProperty(ref _question, value ?? string.Empty))
+                SaveCommand.OnCanExecuteChanged();
         }
     }
 
@@ -51,15 +42,8 @@ public class CardEditorViewModel : BindingSource
         get => _answer;
         set
         {
-            value ??= string.Empty;
-
-            if (_answer == value)
-                return;
-
-            _answer = value;
-
-            OnPropertyChanged();
-            SaveCommand.OnCanExecuteChanged();
+            if (SetProperty(ref _answer, value ?? string.Empty))
+                SaveCommand.OnCanExecuteChanged();
         }
     }
 
@@ -82,7 +66,7 @@ public class CardEditorViewModel : BindingSource
         DeckName = deck?.Name ?? string.Empty;
 
         Flashcard? card = cardId.HasValue
-            ? _model.FindCard(deckId, cardId.Value)
+            ? deck?.Cards.FirstOrDefault(card => card.Id == cardId)
             : null;
 
         Exists = deck is not null &&
@@ -112,8 +96,8 @@ public class CardEditorViewModel : BindingSource
         if (!CanSave())
             return;
 
-        CardOperationResult result = CardId.HasValue
-            ? _model.UpdateCard(DeckId, CardId.Value, Question, Answer)
+        CardOperationResult result = CardId is Guid cardId
+            ? _model.UpdateCard(DeckId, cardId, Question, Answer)
             : _model.AddCard(DeckId, Question, Answer);
 
         if (result == CardOperationResult.Success)

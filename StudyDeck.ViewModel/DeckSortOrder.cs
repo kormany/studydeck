@@ -3,5 +3,6 @@
 public enum DeckSortOrder
 {
     NameAscending,
-    NameDescending
+    NameDescending,
+    RecentlyUpdated
 }
