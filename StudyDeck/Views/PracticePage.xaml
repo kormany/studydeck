@@ -12,7 +12,8 @@
     NavigationPage.HasNavigationBar="False">
 
     <Grid Style="{StaticResource PageLayout}"
-          RowDefinitions="Auto,Auto,*,Auto,Auto,Auto"
+          Padding="20,20,20,12"
+          RowDefinitions="Auto,Auto,*,Auto,Auto"
           IsVisible="{Binding HasSession}">
 
         <Grid Style="{StaticResource PageHeader}"
@@ -69,14 +70,9 @@
 
             <ScrollView>
 
-                <VerticalStackLayout Spacing="20"
-                                     Padding="4,12"
+                <VerticalStackLayout Spacing="16"
+                                     Padding="4,8"
                                      VerticalOptions="Center">
-
-                    <Label Text="QUESTION"
-                           Style="{StaticResource SecondaryLabel}"
-                           FontFamily="OpenSansSemibold"
-                           HorizontalTextAlignment="Center" />
 
                     <Label Text="{Binding Question}"
                            FontSize="24"
@@ -85,14 +81,9 @@
 
                     <VerticalStackLayout
                         IsVisible="{Binding IsAnswerRevealed}"
-                        Spacing="20">
+                        Spacing="16">
 
                         <BoxView Style="{StaticResource Divider}" />
-
-                        <Label Text="ANSWER"
-                               Style="{StaticResource SecondaryLabel}"
-                               FontFamily="OpenSansSemibold"
-                               HorizontalTextAlignment="Center" />
 
                         <Label Text="{Binding Answer}"
                                FontSize="18"
@@ -171,23 +162,6 @@
             </VerticalStackLayout>
 
         </Grid>
-
-        <HorizontalStackLayout Grid.Row="5"
-                               HorizontalOptions="Center"
-                               Spacing="6">
-
-            <Label Text="{Binding ReviewedCount,
-                          StringFormat='{0} reviewed'}"
-                   Style="{StaticResource SecondaryLabel}" />
-
-            <Label Text="·"
-                   Style="{StaticResource SecondaryLabel}" />
-
-            <Label Text="{Binding RemainingCount,
-                          StringFormat='{0} remaining'}"
-                   Style="{StaticResource SecondaryLabel}" />
-
-        </HorizontalStackLayout>
 
     </Grid>
 

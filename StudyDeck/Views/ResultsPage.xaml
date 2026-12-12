@@ -46,11 +46,11 @@
                 <VerticalStackLayout Padding="0,12"
                                      Spacing="8">
 
-                    <Image Source="{AppThemeBinding Light=ic_success_light.png, Dark=ic_success_dark.png}"
-                           WidthRequest="48"
-                           HeightRequest="48"
+                    <Image HeightRequest="64"
+                           WidthRequest="64"
                            HorizontalOptions="Center"
-                           AutomationProperties.IsInAccessibleTree="False">
+                           Source="{AppThemeBinding Light=ic_success_light.png,
+                                                     Dark=ic_success_dark.png}">
 
                         <Image.Triggers>
 
@@ -59,7 +59,8 @@
                                          Value="False">
 
                                 <Setter Property="Source"
-                                        Value="{AppThemeBinding Light=ic_incomplete_light.png, Dark=ic_incomplete_dark.png}" />
+                                        Value="{AppThemeBinding Light=ic_incomplete_light.png,
+                                                                Dark=ic_incomplete_dark.png}" />
 
                             </DataTrigger>
 
@@ -119,7 +120,7 @@
                         <Label Text="Rating distribution"
                                Style="{StaticResource SectionTitle}" />
 
-                        <Grid ColumnDefinitions="Auto,*,Auto"
+                        <Grid ColumnDefinitions="48,*,Auto"
                               RowDefinitions="Auto,Auto,Auto,Auto"
                               ColumnSpacing="12"
                               RowSpacing="16">

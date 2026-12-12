@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFrameworks>net11.0-android</TargetFrameworks>
@@ -32,7 +32,7 @@
 	<ItemGroup>
 		<MauiIcon Include="Resources\AppIcon\appicon.svg"
 				  ForegroundFile="Resources\AppIcon\appiconfg.svg"
-				  Color="#FFFFFF" />
+				  Color="#0F172A" />
 
 		<MauiSplashScreen Include="Resources\Splash\splash.svg"
 						  Color="#0F172A"
