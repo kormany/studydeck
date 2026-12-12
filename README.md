@@ -98,4 +98,5 @@ AI tools were used during development, including implementation, refactoring, te
 
 ## License
 
-A license has not yet been selected.
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.
