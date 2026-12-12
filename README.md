@@ -12,7 +12,7 @@ Developed as a semester project for the Mobile Application Development course at
   - [Requirements](#requirements)
   - [Run the application](#run-the-application)
   - [Run the tests](#run-the-tests)
-- [JSON format](#json-format)
+- [Importing decks and cards in JSON format](#importing-decks-and-cards-in-json-format)
 - [AI-assisted development](#ai-assisted-development)
 - [License](#license)
 
@@ -70,7 +70,7 @@ The application was developed and tested on Android.
 dotnet test tests/StudyDeck.Tests/StudyDeck.Tests.csproj -c Release
 ```
 
-## JSON format
+## Importing decks and cards in JSON format
 
 Decks can be imported from a JSON file or pasted JSON content. Each deck contains a name and a list of question-answer pairs.
 
