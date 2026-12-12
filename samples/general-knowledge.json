@@ -1,0 +1,65 @@
+{
+  "name": "General Knowledge",
+  "cards": [
+    {
+      "question": "What is the largest ocean on Earth?",
+      "answer": "The Pacific Ocean."
+    },
+    {
+      "question": "What is the capital of Canada?",
+      "answer": "Ottawa."
+    },
+    {
+      "question": "Which mountain range traditionally marks part of the boundary between Europe and Asia?",
+      "answer": "The Ural Mountains."
+    },
+    {
+      "question": "In which year did the Berlin Wall fall?",
+      "answer": "1989."
+    },
+    {
+      "question": "Who wrote Pride and Prejudice?",
+      "answer": "Jane Austen."
+    },
+    {
+      "question": "Who painted The Starry Night?",
+      "answer": "Vincent van Gogh."
+    },
+    {
+      "question": "What is the chemical symbol for iron?",
+      "answer": "Fe."
+    },
+    {
+      "question": "Which organ produces insulin?",
+      "answer": "The pancreas."
+    },
+    {
+      "question": "What is the most abundant gas in Earth's atmosphere?",
+      "answer": "Nitrogen."
+    },
+    {
+      "question": "Which planet has the shortest orbital period around the Sun?",
+      "answer": "Mercury."
+    },
+    {
+      "question": "What is the SI unit of energy?",
+      "answer": "The joule (J)."
+    },
+    {
+      "question": "What is the smallest prime number?",
+      "answer": "2."
+    },
+    {
+      "question": "What process converts light energy into chemical energy in plants?",
+      "answer": "Photosynthesis."
+    },
+    {
+      "question": "In which ancient civilization did the Olympic Games originate?",
+      "answer": "Ancient Greece."
+    },
+    {
+      "question": "Which strait separates Spain and Morocco?",
+      "answer": "The Strait of Gibraltar."
+    }
+  ]
+}

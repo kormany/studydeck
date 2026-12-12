@@ -1,0 +1,65 @@
+{
+  "name": "English Vocabulary",
+  "cards": [
+    {
+      "question": "What does \"concise\" mean?",
+      "answer": "Expressing an idea clearly in few words."
+    },
+    {
+      "question": "What does \"reliable\" mean?",
+      "answer": "Able to be trusted or depended on."
+    },
+    {
+      "question": "What does \"ambiguous\" mean?",
+      "answer": "Open to more than one interpretation."
+    },
+    {
+      "question": "What does \"feasible\" mean?",
+      "answer": "Possible and practical to achieve."
+    },
+    {
+      "question": "What does \"inevitable\" mean?",
+      "answer": "Certain to happen or impossible to avoid."
+    },
+    {
+      "question": "What does \"consistent\" mean?",
+      "answer": "Maintaining the same pattern, standard, or behavior over time."
+    },
+    {
+      "question": "What does \"reluctant\" mean?",
+      "answer": "Unwilling or hesitant to do something."
+    },
+    {
+      "question": "What does \"substantial\" mean?",
+      "answer": "Considerable in size, amount, or importance."
+    },
+    {
+      "question": "What does \"plausible\" mean?",
+      "answer": "Seemingly reasonable or believable."
+    },
+    {
+      "question": "What does \"obsolete\" mean?",
+      "answer": "No longer in use because something newer has replaced it."
+    },
+    {
+      "question": "What does \"allocate\" mean?",
+      "answer": "To assign resources for a particular purpose."
+    },
+    {
+      "question": "What does \"anticipate\" mean?",
+      "answer": "To expect something before it happens."
+    },
+    {
+      "question": "What does \"justify\" mean?",
+      "answer": "To provide a reason or evidence for something."
+    },
+    {
+      "question": "What does \"mitigate\" mean?",
+      "answer": "To reduce the severity or harmful effects of something."
+    },
+    {
+      "question": "What does \"prioritize\" mean?",
+      "answer": "To arrange tasks or goals in order of importance."
+    }
+  ]
+}

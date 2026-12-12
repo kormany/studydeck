@@ -1,0 +1,65 @@
+{
+  "name": ".NET MAUI Fundamentals",
+  "cards": [
+    {
+      "question": "What does MAUI stand for?",
+      "answer": "Multi-platform App UI."
+    },
+    {
+      "question": "What is XAML used for in .NET MAUI?",
+      "answer": "Declaratively defining user interfaces and their resources."
+    },
+    {
+      "question": "What does MVVM stand for?",
+      "answer": "Model-View-ViewModel."
+    },
+    {
+      "question": "What is the role of a ViewModel?",
+      "answer": "To expose presentation state and operations independently of the view."
+    },
+    {
+      "question": "What is BindingContext?",
+      "answer": "The default source object for bindings on an element."
+    },
+    {
+      "question": "What does TwoWay binding do?",
+      "answer": "Propagates changes in both directions between the source and target."
+    },
+    {
+      "question": "What is a BindableProperty?",
+      "answer": "A property backed by the MAUI property system that supports binding, styles, and related features."
+    },
+    {
+      "question": "What is the purpose of INotifyPropertyChanged?",
+      "answer": "To notify subscribers when a property value changes."
+    },
+    {
+      "question": "What does ObservableCollection<T> notify subscribers about?",
+      "answer": "Changes to the collection, such as additions, removals, and replacements."
+    },
+    {
+      "question": "What is ICommand used for in MVVM?",
+      "answer": "Exposing executable actions and whether they can currently be executed."
+    },
+    {
+      "question": "What is a ResourceDictionary?",
+      "answer": "A keyed collection of reusable resources, such as colors, styles, and templates."
+    },
+    {
+      "question": "What is a DataTemplate used for?",
+      "answer": "Defining the visual representation of a data item."
+    },
+    {
+      "question": "What is the purpose of CollectionView?",
+      "answer": "Displaying a collection of items using configurable layouts and templates."
+    },
+    {
+      "question": "What is a Grid layout?",
+      "answer": "A layout that arranges child elements into rows and columns."
+    },
+    {
+      "question": "What is a NavigationPage?",
+      "answer": "A page container that manages stack-based navigation between pages."
+    }
+  ]
+}
