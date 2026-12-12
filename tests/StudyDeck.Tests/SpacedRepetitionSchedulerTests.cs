@@ -44,7 +44,7 @@ public class SpacedRepetitionSchedulerTests
     [InlineData(ReviewRating.Hard)]
     [InlineData(ReviewRating.Good)]
     [InlineData(ReviewRating.Easy)]
-    public void IntervalCannotExceedOneYear(ReviewRating rating)
+    public void IntervalCannotExceedTwoWeeks(ReviewRating rating)
     {
         TimeSpan interval = SpacedRepetitionScheduler.CalculateNextInterval(
             TimeSpan.FromDays(14), rating);
