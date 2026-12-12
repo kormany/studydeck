@@ -18,7 +18,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\StudyDeck.Model\StudyDeck.Model.csproj" />
+        <ProjectReference Include="..\..\src\StudyDeck.Model\StudyDeck.Model.csproj" />
+        <ProjectReference Include="..\..\src\StudyDeck.Persistence\StudyDeck.Persistence.csproj" />
     </ItemGroup>
 
     <ItemGroup>
