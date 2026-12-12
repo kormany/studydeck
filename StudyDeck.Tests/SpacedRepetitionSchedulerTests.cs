@@ -18,13 +18,15 @@ public class SpacedRepetitionSchedulerTests
     }
 
     [Theory]
-    [InlineData(ReviewRating.Hard, 14400)]
-    [InlineData(ReviewRating.Good, 24000)]
-    [InlineData(ReviewRating.Easy, 36000)]
-    public void EstablishedIntervalUsesRatingMultiplier(ReviewRating rating, int minutes)
+    [InlineData(ReviewRating.Hard, 4800)]
+    [InlineData(ReviewRating.Good, 8000)]
+    [InlineData(ReviewRating.Easy, 12000)]
+    public void EstablishedIntervalUsesRatingMultiplier(
+    ReviewRating rating, int minutes)
     {
-        TimeSpan interval = SpacedRepetitionScheduler.CalculateNextInterval(
-            TimeSpan.FromMinutes(12000), rating);
+        TimeSpan interval =
+            SpacedRepetitionScheduler.CalculateNextInterval(
+                TimeSpan.FromMinutes(4000), rating);
 
         Assert.Equal(TimeSpan.FromMinutes(minutes), interval);
     }
@@ -45,8 +47,8 @@ public class SpacedRepetitionSchedulerTests
     public void IntervalCannotExceedOneYear(ReviewRating rating)
     {
         TimeSpan interval = SpacedRepetitionScheduler.CalculateNextInterval(
-            TimeSpan.FromDays(365), rating);
+            TimeSpan.FromDays(14), rating);
 
-        Assert.Equal(TimeSpan.FromDays(365), interval);
+        Assert.Equal(TimeSpan.FromDays(14), interval);
     }
 }

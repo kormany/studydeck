@@ -4,7 +4,7 @@ namespace StudyDeck.Model.Practice;
 
 public static class SpacedRepetitionScheduler
 {
-    private const double MaximumIntervalMinutes = 365 * 24 * 60;
+    private const double MaximumIntervalMinutes = 14 * 24 * 60;
 
     public static TimeSpan CalculateNextInterval(
         TimeSpan currentInterval,

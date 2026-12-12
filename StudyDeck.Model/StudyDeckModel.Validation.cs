@@ -43,7 +43,7 @@ public partial class StudyDeckModel
                     !cardIds.Add(card.Id) ||
                     !cardContents.Add((card.Question, card.Answer)) ||
                     card.ReviewInterval < TimeSpan.Zero ||
-                    card.ReviewInterval > TimeSpan.FromDays(365))
+                    card.ReviewInterval > TimeSpan.FromDays(14))
                 {
                     throw new InvalidDataException(
                         "The stored flashcard data is invalid.");
