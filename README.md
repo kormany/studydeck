@@ -9,6 +9,7 @@ Developed as a semester project for the Mobile Application Development course at
 - [Features](#features)
 - [Architecture and technical concepts](#architecture-and-technical-concepts)
 - [Getting started](#getting-started)
+  - [Download](#download)
   - [Requirements](#requirements)
   - [Run the application](#run-the-application)
   - [Run the tests](#run-the-tests)
@@ -39,6 +40,10 @@ The project covers the following concepts:
 - Unit testing with xUnit (32 test cases covering core application logic).
 
 ## Getting started
+
+### Download
+
+Prebuilt Android APKs are available on the [Releases](https://github.com/kormany/studydeck/releases) page.
 
 ### Requirements
 
